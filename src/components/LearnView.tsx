@@ -1,0 +1,298 @@
+import { useMemo, useState } from 'react';
+import { CONDITIONS, PRAYER_INFO, WUDU_BREAKERS, WUDU_STEPS, buildSteps, type PrayerInfo } from '../content/guide';
+import { NIYYAH, RECITATIONS, type Recitation } from '../content/recitations';
+import type { SalahKey } from '../lib/prayer';
+import { PostureFigure } from './icons';
+
+type Section = 'basics' | 'wudu' | 'practice' | 'texts';
+const SECTIONS: { key: Section; label: string }[] = [
+  { key: 'basics', label: 'พื้นฐาน' },
+  { key: 'wudu', label: 'น้ำละหมาด' },
+  { key: 'practice', label: 'ฝึกทีละขั้น' },
+  { key: 'texts', label: 'บทอ่าน' },
+];
+
+export function LearnView() {
+  const [section, setSection] = useState<Section>('basics');
+  const [practice, setPractice] = useState<SalahKey>('fajr');
+
+  return (
+    <>
+      <header className="page-head">
+        <h1>สอนละหมาด</h1>
+        <p className="muted">ตามแนวทางมัซฮับชาฟิอี</p>
+      </header>
+
+      <div className="segmented sections" role="tablist">
+        {SECTIONS.map((s) => (
+          <button key={s.key} role="tab" aria-selected={section === s.key} className={section === s.key ? 'on' : ''} onClick={() => setSection(s.key)}>
+            {s.label}
+          </button>
+        ))}
+      </div>
+
+      {section === 'basics' && (
+        <Basics
+          onPractice={(k) => {
+            setPractice(k);
+            setSection('practice');
+          }}
+        />
+      )}
+      {section === 'wudu' && <Wudu />}
+      {section === 'practice' && <Practice prayerKey={practice} onChange={setPractice} />}
+      {section === 'texts' && <Texts />}
+    </>
+  );
+}
+
+function ReviewNote() {
+  return (
+    <p className="note">
+      เนื้อหานี้เป็นแนวทางเบื้องต้น คำอ่านภาษาไทยเป็นการถอดเสียงโดยประมาณ
+      ควรฝึกออกเสียงและตรวจสอบรายละเอียดกับอุสตาซหรือผู้รู้ในชุมชน
+    </p>
+  );
+}
+
+function Basics({ onPractice }: { onPractice: (k: SalahKey) => void }) {
+  return (
+    <>
+      <ReviewNote />
+      <section className="card">
+        <h3>ละหมาดฟัรฎู 5 เวลา</h3>
+        <ul className="prayer-list">
+          {PRAYER_INFO.map((p) => (
+            <li key={p.key}>
+              <button className="prayer-item" onClick={() => onPractice(p.key)}>
+                <div className="pi-head">
+                  <strong>{p.name}</strong>
+                  <span className="ar">{p.ar}</span>
+                  <span className="badge">{p.rakaat} ร็อกอะฮ์</span>
+                </div>
+                <div className="muted small">{p.time}</div>
+                <div className="muted small">
+                  {p.loudRakaat > 0
+                    ? `อ่านออกเสียงใน ${p.loudRakaat} ร็อกอะฮ์แรก`
+                    : 'อ่านเบา ๆ ทุกร็อกอะฮ์'}
+                  <span className="go">ฝึก ›</span>
+                </div>
+              </button>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section className="card">
+        <h3>เงื่อนไขก่อนละหมาด</h3>
+        <ul className="bullets">
+          {CONDITIONS.map((c) => (
+            <li key={c}>{c}</li>
+          ))}
+        </ul>
+      </section>
+
+      <section className="card">
+        <h3>สิ่งที่ทำให้เสียน้ำละหมาด</h3>
+        <ul className="bullets">
+          {WUDU_BREAKERS.map((c) => (
+            <li key={c}>{c}</li>
+          ))}
+        </ul>
+      </section>
+
+      <section className="card">
+        <h3>คำศัพท์ที่ควรรู้</h3>
+        <dl className="glossary">
+          <dt>ร็อกอะฮ์</dt>
+          <dd>หนึ่งรอบของการละหมาด ตั้งแต่ยืน รุกูอ์ จนสุญูดครบสองครั้ง</dd>
+          <dt>ฟัรฎู</dt>
+          <dd>สิ่งที่จำเป็น ถ้าขาดไปละหมาดใช้ไม่ได้</dd>
+          <dt>ซุนนะฮ์</dt>
+          <dd>สิ่งที่ส่งเสริมให้ทำ ได้ผลบุญ ถ้าไม่ทำละหมาดยังใช้ได้</dd>
+          <dt>ออกเสียง / เบา</dt>
+          <dd>ละหมาดที่อ่านออกเสียง อิหม่ามหรือผู้ละหมาดคนเดียวอ่านให้ได้ยิน ส่วนอ่านเบาคือให้ตัวเองได้ยิน</dd>
+          <dt>ฏุมะอ์นีนะฮ์</dt>
+          <dd>การหยุดนิ่งสักครู่ในแต่ละท่า เป็นฟัรฎู</dd>
+        </dl>
+      </section>
+    </>
+  );
+}
+
+function Wudu() {
+  return (
+    <>
+      <ReviewNote />
+      <ol className="steps">
+        {WUDU_STEPS.map((s, i) => (
+          <li key={s.title} className="card step">
+            <div className="step-head">
+              <span className="num">{i + 1}</span>
+              <h3>{s.title}</h3>
+              <StatusBadge status={s.status} />
+            </div>
+            <p>{s.body}</p>
+            {s.recitations?.map((id) => <RecitationCard key={id} rec={RECITATIONS[id]} />)}
+          </li>
+        ))}
+      </ol>
+    </>
+  );
+}
+
+function Practice({ prayerKey, onChange }: { prayerKey: SalahKey; onChange: (k: SalahKey) => void }) {
+  const prayer = PRAYER_INFO.find((p) => p.key === prayerKey)!;
+  const steps = useMemo(() => buildSteps(prayer), [prayer]);
+  const [index, setIndex] = useState(0);
+  const step = steps[Math.min(index, steps.length - 1)];
+
+  const choose = (k: SalahKey) => {
+    onChange(k);
+    setIndex(0);
+  };
+  const go = (i: number) => {
+    setIndex(Math.max(0, Math.min(steps.length - 1, i)));
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  return (
+    <>
+      <div className="chips">
+        {PRAYER_INFO.map((p) => (
+          <button key={p.key} className={p.key === prayerKey ? 'chip on' : 'chip'} onClick={() => choose(p.key)}>
+            {p.name} · {p.rakaat}
+          </button>
+        ))}
+      </div>
+
+      <section className="card stepper">
+        <div className="progress" aria-hidden>
+          <div style={{ width: `${((index + 1) / steps.length) * 100}%` }} />
+        </div>
+        <p className="eyebrow">
+          {prayer.name} · ร็อกอะฮ์ที่ {step.rakah} จาก {prayer.rakaat} · ขั้นที่ {index + 1}/{steps.length}
+        </p>
+        <div className="step-main">
+          <PostureFigure posture={step.posture} />
+          <div>
+            <h2>{step.title}</h2>
+            {step.voice && (
+              <span className={step.voice === 'jahr' ? 'badge loud' : 'badge'}>
+                {step.voice === 'jahr' ? 'อ่านออกเสียง' : 'อ่านเบา ๆ'}
+              </span>
+            )}
+          </div>
+        </div>
+        <p>{step.body}</p>
+        {step.recitations.map((id) =>
+          id === 'niyyah' ? (
+            <RecitationCard key={id} rec={niyyahRecitation(prayer)} />
+          ) : (
+            <RecitationCard key={id} rec={RECITATIONS[id]} />
+          ),
+        )}
+        <div className="stepper-nav">
+          <button className="btn" onClick={() => go(index - 1)} disabled={index === 0}>
+            ‹ ก่อนหน้า
+          </button>
+          {index < steps.length - 1 ? (
+            <button className="btn primary" onClick={() => go(index + 1)}>
+              ถัดไป ›
+            </button>
+          ) : (
+            <button className="btn primary" onClick={() => go(0)}>
+              เริ่มใหม่
+            </button>
+          )}
+        </div>
+      </section>
+
+      <details className="card overview">
+        <summary>ดูลำดับทั้งหมด</summary>
+        <ol>
+          {steps.map((s, i) => (
+            <li key={s.id}>
+              <button className={i === index ? 'link on' : 'link'} onClick={() => go(i)}>
+                <span className="muted small">ร.{s.rakah}</span> {s.title}
+              </button>
+            </li>
+          ))}
+        </ol>
+      </details>
+    </>
+  );
+}
+
+function niyyahRecitation(p: PrayerInfo): Recitation {
+  return {
+    id: `niyyah-${p.key}`,
+    title: `เหนียตละหมาด${p.name}`,
+    status: 'sunnah',
+    note: 'การกล่าวออกมาเป็นซุนนะฮ์ ส่วนเจตนาในใจขณะตักบีรเป็นฟัรฎู',
+    lines: [NIYYAH[p.key]],
+  };
+}
+
+function Texts() {
+  const order = [
+    'takbir-ihram',
+    'takbir',
+    'iftitah',
+    'taawwudh',
+    'fatiha',
+    'ikhlas',
+    'ruku',
+    'itidal',
+    'qunut',
+    'sujud',
+    'between',
+    'tashahhud',
+    'salawat-short',
+    'salawat-ibrahim',
+    'salam',
+    'wudu-niyyah',
+    'wudu-dua',
+  ];
+  return (
+    <>
+      <ReviewNote />
+      {order.map((id) => (
+        <RecitationCard key={id} rec={RECITATIONS[id]} standalone />
+      ))}
+    </>
+  );
+}
+
+function StatusBadge({ status }: { status: 'fard' | 'sunnah' }) {
+  return <span className={status === 'fard' ? 'badge fard' : 'badge'}>{status === 'fard' ? 'ฟัรฎู' : 'ซุนนะฮ์'}</span>;
+}
+
+function RecitationCard({ rec, standalone }: { rec: Recitation; standalone?: boolean }) {
+  const [showMeaning, setShowMeaning] = useState(false);
+  const hasMeaning = rec.lines.some((l) => l.mean);
+  return (
+    <div className={standalone ? 'card recitation' : 'recitation'}>
+      <div className="rec-head">
+        <strong>{rec.title}</strong>
+        {rec.repeat && <span className="badge">×{rec.repeat}</span>}
+        <StatusBadge status={rec.status} />
+      </div>
+      {rec.note && <p className="muted small">{rec.note}</p>}
+      {rec.lines.map((l) => (
+        <div key={l.ar} className="line">
+          <p className="ar arabic" lang="ar" dir="rtl">
+            {l.ar}
+          </p>
+          <p className="translit">{l.th}</p>
+          {showMeaning && l.mean && <p className="meaning">{l.mean}</p>}
+        </div>
+      ))}
+      {hasMeaning && (
+        <button className="link" onClick={() => setShowMeaning((v) => !v)}>
+          {showMeaning ? 'ซ่อนคำแปล' : 'แสดงคำแปล'}
+        </button>
+      )}
+    </div>
+  );
+}
