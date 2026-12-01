@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useStoredState } from './storage';
 
 export interface Place {
@@ -24,6 +24,15 @@ export const CITIES: Place[] = [
   { label: 'ขอนแก่น', lat: 16.4322, lng: 102.8236, source: 'city' },
   { label: 'เชียงใหม่', lat: 18.7883, lng: 98.9853, source: 'city' },
 ];
+
+/** Great-circle distance in kilometres. */
+export function distanceKm(a: { lat: number; lng: number }, b: { lat: number; lng: number }): number {
+  const toRad = (d: number) => (d * Math.PI) / 180;
+  const dLat = toRad(b.lat - a.lat);
+  const dLng = toRad(b.lng - a.lng);
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(a.lat)) * Math.cos(toRad(b.lat)) * Math.sin(dLng / 2) ** 2;
+  return 2 * 6371 * Math.asin(Math.sqrt(h));
+}
 
 function normalizePlace(raw: unknown): Place {
   const p = raw as Partial<Place> | undefined;
@@ -68,6 +77,32 @@ export function useLocation() {
       { enableHighAccuracy: false, timeout: 15000, maximumAge: 10 * 60 * 1000 },
     );
   }, [setPlace]);
+
+  // If the user chose GPS before and location permission is already granted,
+  // refresh quietly on launch so times (and the moved-away banner) follow them.
+  useEffect(() => {
+    if (place.source !== 'gps' || !navigator.permissions?.query || !('geolocation' in navigator)) return;
+    let cancelled = false;
+    navigator.permissions
+      .query({ name: 'geolocation' })
+      .then((status) => {
+        if (cancelled || status.state !== 'granted') return;
+        navigator.geolocation.getCurrentPosition(
+          (pos) => {
+            if (!cancelled)
+              setPlace({ lat: pos.coords.latitude, lng: pos.coords.longitude, label: 'ตำแหน่งปัจจุบัน', source: 'gps' });
+          },
+          () => {},
+          { enableHighAccuracy: false, timeout: 15000, maximumAge: 10 * 60 * 1000 },
+        );
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+    // Only on launch.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const chooseCity = useCallback(
     (label: string) => {

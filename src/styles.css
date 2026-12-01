@@ -417,6 +417,51 @@ h3 {
   cursor: pointer;
 }
 
+/* ---------- calendar reminders ---------- */
+.banner {
+  appearance: none;
+  text-align: left;
+  width: 100%;
+  border: 1px solid color-mix(in srgb, var(--gold) 55%, transparent);
+  background: color-mix(in srgb, var(--gold) 14%, var(--surface));
+  border-radius: var(--radius);
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  cursor: pointer;
+  font-size: 14px;
+}
+.banner strong {
+  color: var(--gold);
+  font-size: 15px;
+}
+.calendar summary,
+.howto summary {
+  font-weight: 600;
+  cursor: pointer;
+  min-height: 28px;
+}
+.calendar[open] > summary {
+  margin-bottom: 8px;
+}
+.calendar .btn.wide + .btn.wide {
+  margin-top: 8px;
+}
+.howto {
+  margin-top: 14px;
+  border-top: 1px solid var(--border);
+  padding-top: 10px;
+}
+.howto ol {
+  margin: 8px 0;
+  padding-left: 20px;
+  font-size: 14px;
+}
+.howto li {
+  margin: 6px 0;
+}
+
 /* ---------- qibla ---------- */
 .compass-card {
   transition: box-shadow 0.2s;

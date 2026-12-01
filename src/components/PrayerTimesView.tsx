@@ -17,6 +17,7 @@ import {
   type PrayerSettings,
 } from '../lib/prayer';
 import { useNow } from '../lib/storage';
+import { CalendarBanner, CalendarCard, useCalendarMeta } from './CalendarCard';
 import { LocationBar } from './LocationBar';
 
 interface Props {
@@ -31,6 +32,7 @@ export function PrayerTimesView({ location, settings, onSettings }: Props) {
   const today = dayTimes(lat, lng, now, settings);
   const next = nextSalah(lat, lng, now, settings);
   const current = currentSalah(today, now);
+  const [calendarMeta, setCalendarMeta] = useCalendarMeta();
 
   return (
     <>
@@ -44,6 +46,7 @@ export function PrayerTimesView({ location, settings, onSettings }: Props) {
       </header>
 
       <LocationBar location={location} />
+      <CalendarBanner meta={calendarMeta} place={location.place} now={now} />
 
       <section className="card hero">
         <p className="eyebrow">ละหมาดถัดไป</p>
@@ -75,6 +78,7 @@ export function PrayerTimesView({ location, settings, onSettings }: Props) {
       </ul>
 
       <SettingsPanel settings={settings} onSettings={onSettings} />
+      <CalendarCard place={location.place} settings={settings} meta={calendarMeta} onMeta={setCalendarMeta} />
 
       <p className="footnote">
         เวลาคำนวณจากตำแหน่งและวิธีคำนวณที่เลือก อาจต่างจากตารางของมัสยิดใกล้บ้าน 1–3 นาที
