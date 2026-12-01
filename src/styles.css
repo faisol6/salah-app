@@ -746,6 +746,26 @@ h3 {
   border-left: 2px solid var(--border);
   padding-left: 8px;
 }
+.line.has-cue {
+  background: color-mix(in srgb, var(--gold) 10%, transparent);
+  border: 1px solid color-mix(in srgb, var(--gold) 45%, transparent);
+  border-radius: 12px;
+  padding: 8px 10px;
+}
+.cue {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--gold);
+}
+.cue-mark {
+  background: color-mix(in srgb, var(--gold) 35%, transparent);
+  color: inherit;
+  border-radius: 6px;
+  padding: 0 3px;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
 .recitation {
   border-top: 1px dashed var(--border);
   padding-top: 12px;

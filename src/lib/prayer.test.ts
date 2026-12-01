@@ -73,6 +73,15 @@ describe('prayer guide', () => {
         for (const id of s.recitations) expect(id === 'niyyah' || id === 'surah' || id in RECITATIONS).toBe(true);
     });
   }
+  it('every highlight cue matches words in its line', () => {
+    const cues = Object.values(RECITATIONS).flatMap((r) => r.lines.filter((l) => l.cue));
+    expect(cues.length).toBeGreaterThan(0);
+    for (const l of cues) {
+      expect(l.ar).toContain(l.cue!.ar);
+      expect(l.th).toContain(l.cue!.th);
+    }
+  });
+
   it('every short surah exists with a meaning on each ayah', () => {
     for (const id of SHORT_SURAHS) {
       const rec = RECITATIONS[id];

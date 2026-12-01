@@ -304,6 +304,19 @@ function Texts() {
   );
 }
 
+/** Wraps the first occurrence of `word` in a <mark>; renders plain text when there is none. */
+function Highlight({ text, word }: { text: string; word?: string }) {
+  const i = word ? text.indexOf(word) : -1;
+  if (!word || i < 0) return <>{text}</>;
+  return (
+    <>
+      {text.slice(0, i)}
+      <mark className="cue-mark">{word}</mark>
+      {text.slice(i + word.length)}
+    </>
+  );
+}
+
 function StatusBadge({ status }: { status: 'fard' | 'sunnah' }) {
   return <span className={status === 'fard' ? 'badge fard' : 'badge'}>{status === 'fard' ? 'ฟัรฎู' : 'ซุนนะฮ์'}</span>;
 }
@@ -321,11 +334,18 @@ function RecitationCard({ rec, standalone }: { rec: Recitation; standalone?: boo
       {rec.about && <p className="about">{rec.about}</p>}
       {rec.note && <p className="muted small">{rec.note}</p>}
       {rec.lines.map((l) => (
-        <div key={l.ar} className="line">
+        <div key={l.ar} className={l.cue ? 'line has-cue' : 'line'}>
+          {l.cue && (
+            <p className="cue">
+              <span aria-hidden>☝</span> {l.cue.label}
+            </p>
+          )}
           <p className="ar arabic" lang="ar" dir="rtl">
-            {l.ar}
+            <Highlight text={l.ar} word={l.cue?.ar} />
           </p>
-          <p className="translit">{l.th}</p>
+          <p className="translit">
+            <Highlight text={l.th} word={l.cue?.th} />
+          </p>
           {meaning.show && l.mean && <p className="meaning">{l.mean}</p>}
         </div>
       ))}

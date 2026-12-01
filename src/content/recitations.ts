@@ -6,6 +6,8 @@ export interface RecitationLine {
   ar: string;
   th: string;
   mean?: string;
+  /** A word to highlight in this line, with an action to do at that word (e.g. raise the finger). */
+  cue?: { ar: string; th: string; label: string };
 }
 
 export interface Recitation {
@@ -323,6 +325,11 @@ export const RECITATIONS: Record<string, Recitation> = {
         ar: 'أَشْهَدُ أَنْ لَا إِلٰهَ إِلَّا اللهُ وَأَشْهَدُ أَنَّ مُحَمَّدًا رَسُوْلُ اللهِ',
         th: 'อัชฮะดุ อัลลาอิลาฮะ อิลลัลลอฮ์ วะอัชฮะดุ อันนะ มุหัมมะดัร เราะซูลุลลอฮ์',
         mean: 'ข้าพเจ้าขอปฏิญาณว่าไม่มีพระเจ้าอื่นใดนอกจากอัลลอฮ์ และขอปฏิญาณว่ามุหัมมัดเป็นศาสนทูตของอัลลอฮ์',
+        cue: {
+          ar: 'إِلَّا اللهُ',
+          th: 'อิลลัลลอฮ์',
+          label: 'ยกนิ้วชี้ขวาตรงคำว่า "อิลลัลลอฮ์" แล้วค้างไว้จนให้สลาม',
+        },
       },
     ],
   }),
