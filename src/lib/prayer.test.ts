@@ -14,11 +14,12 @@ describe('prayer times', () => {
   });
 
   it('rolls over to tomorrow Subh after Isha', () => {
-    const late = new Date(2026, 11, 2, 23, 30);
+    const isha = dayTimes(BKK.lat, BKK.lng, new Date(2026, 11, 2, 12), DEFAULT_SETTINGS).isha;
+    const late = new Date(isha.getTime() + 30 * 60_000);
     const next = nextSalah(BKK.lat, BKK.lng, late, DEFAULT_SETTINGS);
     expect(next.key).toBe('fajr');
     expect(next.time.getTime()).toBeGreaterThan(late.getTime());
-    expect(next.time.getDate()).not.toBe(late.getDate());
+    expect(next.time.getTime() - late.getTime()).toBeLessThan(24 * 3600_000);
   });
 
   it('applies minute adjustments', () => {

@@ -89,13 +89,17 @@ export function dayTimes(lat: number, lng: number, date: Date, s: PrayerSettings
 
 /** The next obligatory prayer after `now`; rolls over to tomorrow's Subh after Isha. */
 export function nextSalah(lat: number, lng: number, now: Date, s: PrayerSettings): { key: SalahKey; time: Date } {
-  const today = dayTimes(lat, lng, now, s);
-  for (const k of SALAH_KEYS) {
-    if (today[k].getTime() > now.getTime()) return { key: k, time: today[k] };
+  // Look ahead day by day: when the device's time zone differs from the location's,
+  // "tomorrow's" Subh can still be in the past.
+  for (let offset = 0; offset < 3; offset++) {
+    const day = new Date(now);
+    day.setDate(day.getDate() + offset);
+    const times = dayTimes(lat, lng, day, s);
+    for (const k of SALAH_KEYS) {
+      if (times[k].getTime() > now.getTime()) return { key: k, time: times[k] };
+    }
   }
-  const tomorrow = new Date(now);
-  tomorrow.setDate(tomorrow.getDate() + 1);
-  return { key: 'fajr', time: dayTimes(lat, lng, tomorrow, s).fajr };
+  throw new Error('no upcoming prayer found');
 }
 
 /** Which prayer's time we are currently in, or null between sunrise and Dhuhr. */
