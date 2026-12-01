@@ -1,3 +1,4 @@
+import { Suspense, lazy } from 'react';
 import { useLocation } from './lib/location';
 import { normalizeSettings } from './lib/prayer';
 import { useStoredState } from './lib/storage';
@@ -7,11 +8,15 @@ import { LearnView } from './components/LearnView';
 import { HijriCalendarView } from './components/HijriCalendarView';
 import { TabIcon } from './components/icons';
 
-type Tab = 'times' | 'qibla' | 'calendar' | 'learn';
+// The Quran reader (and its font) only loads when the tab is opened.
+const QuranView = lazy(() => import('./components/QuranView'));
+
+type Tab = 'times' | 'qibla' | 'calendar' | 'quran' | 'learn';
 const TABS: { key: Tab; label: string }[] = [
   { key: 'times', label: 'เวลาละหมาด' },
   { key: 'qibla', label: 'กิบลัต' },
   { key: 'calendar', label: 'ปฏิทิน' },
+  { key: 'quran', label: 'อัลกุรอาน' },
   { key: 'learn', label: 'สอนละหมาด' },
 ];
 
@@ -32,6 +37,11 @@ export default function App() {
         )}
         {tab === 'qibla' && <QiblaView location={location} />}
         {tab === 'calendar' && <HijriCalendarView offset={hijriOffset} onOffset={setHijriOffset} />}
+        {tab === 'quran' && (
+          <Suspense fallback={<p className="muted center">กำลังโหลด…</p>}>
+            <QuranView />
+          </Suspense>
+        )}
         {tab === 'learn' && <LearnView />}
       </main>
       <nav className="tabbar" aria-label="เมนูหลัก">

@@ -1,6 +1,10 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
+import quranMeta from './src/content/quran-meta.json';
+
+// Same name as QURAN_CACHE in src/lib/quran.ts; a new translation version gets a fresh cache.
+const QURAN_CACHE = `quran-${quranMeta.key}-${quranMeta.version}`;
 
 export default defineConfig({
   // Relative base so the app also works when hosted under a sub-path (e.g. GitHub Pages).
@@ -29,6 +33,14 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,png,svg,woff2,webp}'],
+        // Surah files are big (4 MB total): cache each one the first time it is read, not at install.
+        runtimeCaching: [
+          {
+            urlPattern: ({ url }) => /\/quran\/\d+\.json$/.test(url.pathname),
+            handler: 'CacheFirst',
+            options: { cacheName: QURAN_CACHE },
+          },
+        ],
       },
     }),
   ],

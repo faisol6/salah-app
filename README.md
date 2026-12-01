@@ -10,6 +10,12 @@
 
 > ⚠️ ควรให้อุสตาซหรือผู้รู้ตรวจทานบทอ่านใน `src/content/recitations.ts` และขั้นตอนใน `src/content/guide.ts` ก่อนนำไปสอนผู้อื่น
 
+## ที่มาของเนื้อหา
+
+- **อัลกุรอาน:** ข้อความอาหรับและคำแปลความหมายภาษาไทย ฉบับศูนย์แปล Rowwad (Thai Translation - Rowwad Translation Center) จาก [QuranEnc.com](https://quranenc.com/th/browse/thai_rwwad) แสดงตามต้นฉบับ ไม่มีการแก้ไข เลขเวอร์ชันอยู่ใน `src/content/quran-meta.json` อัปเดตเป็นฉบับล่าสุดด้วย `npm run quran` (ตามเงื่อนไขของ QuranEnc)
+- **ภาพท่าละหมาด:** [salah-imagens](https://github.com/BernardoDeveloper/salah-imagens) (CC0)
+- **ฟอนต์:** Amiri และ Amiri Quran (SIL Open Font License)
+
 ## คำสั่ง
 
 ```powershell
