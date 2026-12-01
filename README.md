@@ -16,6 +16,23 @@
 - **ภาพท่าละหมาด:** [salah-imagens](https://github.com/BernardoDeveloper/salah-imagens) (CC0)
 - **ฟอนต์:** Amiri และ Amiri Quran (SIL Open Font License)
 
+### ⚠️ อย่าลืม: อัปเดตคำแปลอัลกุรอานเมื่อ QuranEnc ออกฉบับใหม่
+
+เงื่อนไขของ QuranEnc กำหนดให้ใช้คำแปลฉบับล่าสุด
+
+- **ระบบเตือนอัตโนมัติ:** ทุกวันจันทร์ 9 โมงเช้า GitHub จะเช็กให้ (`.github/workflows/quran-update-check.yml`) ถ้ามีฉบับใหม่จะเปิด **Issue** ใน repo และ GitHub จะส่งอีเมลแจ้ง
+- **เมื่อได้รับแจ้ง** ให้รันคำสั่งเหล่านี้ (หรือบอก Claude ว่า "อัปเดตคำแปลอัลกุรอานตาม issue นี้"):
+
+  ```powershell
+  npm run quran
+  npm test
+  git add -A
+  git commit -m "chore: update Quran translation"
+  git push
+  ```
+- **เช็กเองได้ตลอด:** `node scripts/check-quran-update.mjs`
+- **ข้อควรรู้:** GitHub จะหยุดงานตั้งเวลาเองถ้า repo ไม่มีการเปลี่ยนแปลงเกิน 60 วัน (จะมีอีเมลเตือนก่อน) ถ้าได้รับอีเมลนั้น ให้เข้าไปกด **Enable workflow** ในแท็บ Actions
+
 ## คำสั่ง
 
 ```powershell

@@ -1,0 +1,74 @@
+name: Check for a new Quran translation
+
+# QuranEnc's terms ask us to keep the translation on its latest version.
+# Every Monday this compares our version with QuranEnc and opens an issue (GitHub emails you) when it changed.
+on:
+  schedule:
+    - cron: '0 2 * * 1' # Monday 09:00 Thai time
+  workflow_dispatch:
+    inputs:
+      pretend_version:
+        description: 'ทดสอบระบบเตือน: แกล้งว่าแอปใช้เวอร์ชันนี้ (เว้นว่างไว้ = เช็กของจริง)'
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+
+      - id: check
+        run: node scripts/check-quran-update.mjs
+        env:
+          QURAN_LOCAL_VERSION: ${{ inputs.pretend_version }}
+
+      - name: Open a reminder issue
+        if: steps.check.outputs.outdated == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          LOCAL: ${{ steps.check.outputs.local }}
+          LATEST: ${{ steps.check.outputs.latest }}
+          UPDATED: ${{ steps.check.outputs.updated }}
+          KEY: ${{ steps.check.outputs.key }}
+          PRETEND: ${{ inputs.pretend_version }}
+        run: |
+          title="อัปเดตคำแปลอัลกุรอาน: QuranEnc ออกเวอร์ชัน ${LATEST} แล้ว (แอปใช้ ${LOCAL})"
+          if [ -n "$PRETEND" ]; then title="[ทดสอบระบบเตือน] ${title}"; fi
+
+          if gh issue list --state open --limit 100 --json title --jq '.[].title' | grep -Fxq "$title"; then
+            echo "Reminder already open: $title"
+            exit 0
+          fi
+
+          cat > body.md <<EOF
+          QuranEnc ออกคำแปลไทยฉบับ Rowwad (\`${KEY}\`) เวอร์ชันใหม่ **v${LATEST}** (ปรับปรุงเมื่อ ${UPDATED}) แต่แอปยังใช้ **v${LOCAL}**
+
+          เงื่อนไขการใช้งานของ QuranEnc กำหนดให้ใช้ฉบับล่าสุด จึงควรอัปเดต
+
+          ### วิธีอัปเดต (ในโฟลเดอร์ salah-app)
+
+          \`\`\`
+          npm run quran
+          npm test
+          git add -A
+          git commit -m "chore: update Quran translation to v${LATEST}"
+          git push
+          \`\`\`
+
+          หรือบอก Claude ว่า **"อัปเดตคำแปลอัลกุรอานตาม issue นี้"**
+
+          หลัง push แล้ว GitHub จะอัปเดตเว็บให้เอง จากนั้นปิด issue นี้ได้เลย
+          (ซูเราะฮ์ที่โหลดเก็บไว้อ่านออฟไลน์จะถูกล้าง แล้วโหลดฉบับใหม่ให้เองเมื่อเปิดอ่าน)
+
+          ดูคำแปล: https://quranenc.com/th/browse/${KEY}
+          EOF
+
+          gh issue create --title "$title" --body-file body.md
