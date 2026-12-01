@@ -8,7 +8,6 @@ import {
   currentSalah,
   dayTimes,
   formatCountdown,
-  formatHijri,
   formatThaiDate,
   formatTime,
   nextSalah,
@@ -17,6 +16,7 @@ import {
   type PrayerSettings,
 } from '../lib/prayer';
 import { useNow } from '../lib/storage';
+import { formatHijriThai, toHijri } from '../lib/hijri';
 import { CalendarBanner, CalendarCard, useCalendarMeta } from './CalendarCard';
 import { LocationBar } from './LocationBar';
 
@@ -24,9 +24,10 @@ interface Props {
   location: LocationApi;
   settings: PrayerSettings;
   onSettings: (s: PrayerSettings) => void;
+  hijriOffset: number;
 }
 
-export function PrayerTimesView({ location, settings, onSettings }: Props) {
+export function PrayerTimesView({ location, settings, onSettings, hijriOffset }: Props) {
   const now = useNow(1000);
   const { lat, lng } = location.place;
   const today = dayTimes(lat, lng, now, settings);
@@ -41,7 +42,7 @@ export function PrayerTimesView({ location, settings, onSettings }: Props) {
         <p className="muted">
           {formatThaiDate(now)}
           <br />
-          {formatHijri(now)}
+          {formatHijriThai(toHijri(now, hijriOffset))}
         </p>
       </header>
 

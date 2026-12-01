@@ -57,6 +57,44 @@ export function foldLine(line: string): string {
   return out.join('\r\n ');
 }
 
+const icsLocalDate = (d: Date) => `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}`;
+
+export interface AllDayEvent {
+  uid: string;
+  date: Date;
+  days: number;
+  title: string;
+  description: string;
+}
+
+/** All-day events (Islamic occasions) with a reminder at 08:00 the day before. */
+export function buildAllDayCalendar(events: AllDayEvent[]): string {
+  const stamp = icsDate(new Date());
+  const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//salah-app//islamic days//TH', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH'];
+  for (const e of events) {
+    const end = new Date(e.date);
+    end.setDate(end.getDate() + e.days);
+    lines.push(
+      'BEGIN:VEVENT',
+      `UID:${e.uid}@salah-app`,
+      `DTSTAMP:${stamp}`,
+      `DTSTART;VALUE=DATE:${icsLocalDate(e.date)}`,
+      `DTEND;VALUE=DATE:${icsLocalDate(end)}`,
+      `SUMMARY:${escapeText(e.title)}`,
+      `DESCRIPTION:${escapeText(e.description)}`,
+      'TRANSP:TRANSPARENT',
+      'BEGIN:VALARM',
+      'ACTION:DISPLAY',
+      `DESCRIPTION:${escapeText(`พรุ่งนี้: ${e.title}`)}`,
+      'TRIGGER:-PT16H',
+      'END:VALARM',
+      'END:VEVENT',
+    );
+  }
+  lines.push('END:VCALENDAR');
+  return lines.map(foldLine).join('\r\n') + '\r\n';
+}
+
 export function buildPrayerCalendar(o: CalendarOptions): { ics: string; count: number; until: Date | null } {
   const method = METHODS.find((m) => m.key === o.settings.method)?.label ?? o.settings.method;
   const stamp = icsDate(new Date());

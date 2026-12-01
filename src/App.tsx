@@ -4,27 +4,34 @@ import { useStoredState } from './lib/storage';
 import { PrayerTimesView } from './components/PrayerTimesView';
 import { QiblaView } from './components/QiblaView';
 import { LearnView } from './components/LearnView';
+import { HijriCalendarView } from './components/HijriCalendarView';
 import { TabIcon } from './components/icons';
 
-type Tab = 'times' | 'qibla' | 'learn';
+type Tab = 'times' | 'qibla' | 'calendar' | 'learn';
 const TABS: { key: Tab; label: string }[] = [
   { key: 'times', label: 'เวลาละหมาด' },
   { key: 'qibla', label: 'กิบลัต' },
+  { key: 'calendar', label: 'ปฏิทิน' },
   { key: 'learn', label: 'สอนละหมาด' },
 ];
 
 const normalizeTab = (raw: unknown): Tab => (TABS.some((t) => t.key === raw) ? (raw as Tab) : 'times');
+const normalizeOffset = (raw: unknown): number => (raw === 1 || raw === -1 ? raw : 0);
 
 export default function App() {
   const [tab, setTab] = useStoredState<Tab>('salah.tab', normalizeTab);
   const [settings, setSettings] = useStoredState('salah.settings', normalizeSettings);
+  const [hijriOffset, setHijriOffset] = useStoredState('salah.hijriOffset', normalizeOffset);
   const location = useLocation();
 
   return (
     <div className="app">
       <main className="content">
-        {tab === 'times' && <PrayerTimesView location={location} settings={settings} onSettings={setSettings} />}
+        {tab === 'times' && (
+          <PrayerTimesView location={location} settings={settings} onSettings={setSettings} hijriOffset={hijriOffset} />
+        )}
         {tab === 'qibla' && <QiblaView location={location} />}
+        {tab === 'calendar' && <HijriCalendarView offset={hijriOffset} onOffset={setHijriOffset} />}
         {tab === 'learn' && <LearnView />}
       </main>
       <nav className="tabbar" aria-label="เมนูหลัก">

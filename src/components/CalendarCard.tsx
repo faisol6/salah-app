@@ -21,7 +21,10 @@ export function useCalendarMeta() {
 
 const isIOS = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 
-function openCalendarFile(ics: string) {
+export const canShareCalendarFile = () =>
+  typeof navigator.canShare === 'function' && navigator.canShare({ files: [new File([''], 'x.ics', { type: 'text/calendar' })] });
+
+export function openCalendarFile(ics: string) {
   const file = new File([ics], 'salah-times.ics', { type: 'text/calendar' });
   const url = URL.createObjectURL(file);
   if (isIOS()) {
@@ -38,7 +41,7 @@ function openCalendarFile(ics: string) {
   window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
 }
 
-async function shareCalendarFile(ics: string) {
+export async function shareCalendarFile(ics: string) {
   const file = new File([ics], 'salah-times.ics', { type: 'text/calendar' });
   await navigator.share({ files: [file], title: 'เวลาละหมาด' });
 }
@@ -87,7 +90,7 @@ export function CalendarCard({ place, settings, meta, onMeta }: Props) {
   const [remind, setRemind] = useState<(typeof REMIND_OPTIONS)[number]>(10);
   const [error, setError] = useState('');
   const [startOpen] = useState(!meta); // open the first time; afterwards the user decides
-  const canShare = typeof navigator.canShare === 'function' && navigator.canShare({ files: [new File([''], 'x.ics', { type: 'text/calendar' })] });
+  const canShare = canShareCalendarFile();
 
   const build = () => {
     const now = new Date();

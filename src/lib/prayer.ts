@@ -133,15 +133,3 @@ export function formatCountdown(ms: number): string {
 export function formatThaiDate(d: Date): string {
   return d.toLocaleDateString('th-TH', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
 }
-
-export function formatHijri(d: Date): string {
-  try {
-    return new Intl.DateTimeFormat('th-TH-u-ca-islamic-umalqura', {
-      day: 'numeric',
-      month: 'long',
-      year: 'numeric',
-    }).format(d);
-  } catch {
-    return '';
-  }
-}
