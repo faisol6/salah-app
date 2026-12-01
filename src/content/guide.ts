@@ -26,7 +26,7 @@ export interface GuideStep {
   posture: Posture;
   title: string;
   body: string;
-  /** Recitation ids from RECITATIONS, or 'niyyah' for the prayer-specific intention. */
+  /** Recitation ids from RECITATIONS, 'niyyah' for the prayer-specific intention, or 'surah' for the learner's chosen short surah. */
   recitations: string[];
   voice?: 'jahr' | 'sirr';
 }
@@ -89,8 +89,8 @@ export function buildSteps(p: PrayerInfo): GuideStep[] {
         rakah,
         posture: 'stand',
         title: 'อ่านซูเราะฮ์สั้น',
-        body: 'อ่านซูเราะฮ์หรืออายะฮ์ใดก็ได้จากอัลกุรอาน (ซุนนะฮ์) ตัวอย่างคืออัลอิคลาศ',
-        recitations: ['ikhlas'],
+        body: 'อ่านซูเราะฮ์หรืออายะฮ์ใดก็ได้จากอัลกุรอาน (ซุนนะฮ์) เลือกซูเราะฮ์ที่อยากฝึกได้ด้านล่าง',
+        recitations: ['surah'],
         voice,
       });
     }

@@ -14,6 +14,14 @@
   --kaaba: #1c1c1c;
   --radius: 16px;
   --tabbar-h: 64px;
+  --fig-robe: #f4f1e8;
+  --fig-cloth: #e6e1d3;
+  --fig-sleeve: #ebe7db;
+  --fig-far: #c9c2b0;
+  --fig-skin: #c98d64;
+  --fig-cap: #ffffff;
+  --fig-mat: #8c2f39;
+  --fig-outline: #5f6f67;
   color-scheme: light;
 }
 
@@ -32,6 +40,9 @@
     --danger: #ff8a80;
     --warn: #f4c26b;
     --kaaba: #000000;
+    --fig-far: #9e978a;
+    --fig-mat: #7a2630;
+    --fig-outline: #0a120f;
     color-scheme: dark;
   }
 }
@@ -636,6 +647,71 @@ h3 {
   border-radius: 18px;
   padding: 6px;
 }
+.figure-stage {
+  background: linear-gradient(180deg, var(--primary-soft), transparent);
+  border-radius: 14px;
+  margin: 6px 0 10px;
+  display: flex;
+  justify-content: center;
+}
+.figure {
+  width: 100%;
+  max-width: 260px;
+  height: auto;
+  display: block;
+}
+.figure .limb {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.figure .limb.near {
+  stroke: var(--fig-cloth);
+}
+.figure .limb.near .robe {
+  stroke: var(--fig-robe);
+}
+.figure .limb.near .sleeve {
+  stroke: var(--fig-sleeve);
+}
+.figure .limb.far {
+  stroke: var(--fig-far);
+}
+.figure .limb.outline {
+  stroke: var(--fig-outline);
+}
+.figure .outline-fill {
+  fill: var(--fig-outline);
+  stroke: none;
+}
+.figure .skin {
+  fill: var(--fig-skin);
+}
+.figure .cap {
+  fill: var(--fig-cap);
+}
+.figure .mat rect {
+  fill: var(--fig-mat);
+}
+.figure .mat-arch {
+  fill: var(--fig-mat);
+}
+.figure .mat-line {
+  stroke: var(--gold);
+  stroke-width: 0.8;
+  stroke-dasharray: 3 2;
+  opacity: 0.7;
+}
+.figure .qibla-hint {
+  font-size: 7px;
+  fill: var(--muted);
+}
+.figure .turn {
+  fill: none;
+  stroke: var(--gold);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+}
 .stepper > p {
   margin: 8px 0 12px;
 }
@@ -663,6 +739,35 @@ h3 {
   font-weight: 600;
 }
 
+.step-title {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.step-title h2 {
+  font-size: 22px;
+}
+.surah-chips {
+  margin-top: 12px;
+}
+.surah-chips .chip {
+  font-size: 14px;
+  min-height: 36px;
+  padding: 6px 12px;
+}
+.about {
+  margin: 8px 0 0;
+  font-size: 14px;
+  background: var(--primary-soft);
+  border-left: 3px solid var(--primary);
+  border-radius: 8px;
+  padding: 8px 10px;
+}
+.meaning {
+  border-left: 2px solid var(--border);
+  padding-left: 8px;
+}
 .recitation {
   border-top: 1px dashed var(--border);
   padding-top: 12px;

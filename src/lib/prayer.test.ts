@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { DEFAULT_SETTINGS, currentSalah, dayTimes, nextSalah, normalizeSettings } from './prayer';
 import { angleDiff, distanceToKaabaKm, qiblaBearing, smoothHeading } from './qibla';
 import { PRAYER_INFO, buildSteps } from '../content/guide';
-import { RECITATIONS } from '../content/recitations';
+import { RECITATIONS, SHORT_SURAHS } from '../content/recitations';
 
 const BKK = { lat: 13.7563, lng: 100.5018 };
 
@@ -67,9 +67,17 @@ describe('prayer guide', () => {
       expect(steps.filter((s) => s.posture === 'sujud')).toHaveLength(p.rakaat * 2);
       expect(steps.filter((s) => s.title === 'ตะชะฮ์ฮุดแรก')).toHaveLength(p.rakaat > 2 ? 1 : 0);
       expect(steps.filter((s) => s.posture === 'qunut')).toHaveLength(p.key === 'fajr' ? 1 : 0);
-      expect(steps.filter((s) => s.recitations.includes('ikhlas'))).toHaveLength(2);
+      expect(steps.filter((s) => s.recitations.includes('surah'))).toHaveLength(2);
       expect(steps.at(-1)?.posture).toBe('salam');
-      for (const s of steps) for (const id of s.recitations) expect(id === 'niyyah' || id in RECITATIONS).toBe(true);
+      for (const s of steps)
+        for (const id of s.recitations) expect(id === 'niyyah' || id === 'surah' || id in RECITATIONS).toBe(true);
     });
   }
+  it('every short surah exists with a meaning on each ayah', () => {
+    for (const id of SHORT_SURAHS) {
+      const rec = RECITATIONS[id];
+      expect(rec.about).toBeTruthy();
+      expect(rec.lines.every((l) => l.mean)).toBe(true);
+    }
+  });
 });

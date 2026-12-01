@@ -1,8 +1,16 @@
-import { useMemo, useState } from 'react';
+import { createContext, useContext, useMemo, useState } from 'react';
 import { CONDITIONS, PRAYER_INFO, WUDU_BREAKERS, WUDU_STEPS, buildSteps, type PrayerInfo } from '../content/guide';
-import { NIYYAH, RECITATIONS, type Recitation } from '../content/recitations';
+import { NIYYAH, RECITATIONS, SHORT_SURAHS, type Recitation } from '../content/recitations';
 import type { SalahKey } from '../lib/prayer';
-import { PostureFigure } from './icons';
+import { useStoredState } from '../lib/storage';
+import { PrayerFigure } from './PrayerFigure';
+
+type SurahId = (typeof SHORT_SURAHS)[number];
+const normalizeSurah = (raw: unknown): SurahId =>
+  SHORT_SURAHS.includes(raw as SurahId) ? (raw as SurahId) : 'ikhlas';
+
+/** One switch for all cards: show the Thai meaning under every line (on by default). */
+const MeaningContext = createContext<{ show: boolean; toggle: () => void }>({ show: true, toggle: () => {} });
 
 type Section = 'basics' | 'wudu' | 'practice' | 'texts';
 const SECTIONS: { key: Section; label: string }[] = [
@@ -15,9 +23,14 @@ const SECTIONS: { key: Section; label: string }[] = [
 export function LearnView() {
   const [section, setSection] = useState<Section>('basics');
   const [practice, setPractice] = useState<SalahKey>('fajr');
+  const [showMeaning, setShowMeaning] = useStoredState('salah.meaning', (v) => v !== false);
+  const meaning = useMemo(
+    () => ({ show: showMeaning, toggle: () => setShowMeaning((v) => !v) }),
+    [showMeaning, setShowMeaning],
+  );
 
   return (
-    <>
+    <MeaningContext.Provider value={meaning}>
       <header className="page-head">
         <h1>สอนละหมาด</h1>
         <p className="muted">ตามแนวทางมัซฮับชาฟิอี</p>
@@ -42,7 +55,7 @@ export function LearnView() {
       {section === 'wudu' && <Wudu />}
       {section === 'practice' && <Practice prayerKey={practice} onChange={setPractice} />}
       {section === 'texts' && <Texts />}
-    </>
+    </MeaningContext.Provider>
   );
 }
 
@@ -145,6 +158,7 @@ function Practice({ prayerKey, onChange }: { prayerKey: SalahKey; onChange: (k: 
   const prayer = PRAYER_INFO.find((p) => p.key === prayerKey)!;
   const steps = useMemo(() => buildSteps(prayer), [prayer]);
   const [index, setIndex] = useState(0);
+  const [surah, setSurah] = useStoredState<SurahId>('salah.surah', normalizeSurah);
   const step = steps[Math.min(index, steps.length - 1)];
 
   const choose = (k: SalahKey) => {
@@ -173,25 +187,41 @@ function Practice({ prayerKey, onChange }: { prayerKey: SalahKey; onChange: (k: 
         <p className="eyebrow">
           {prayer.name} · ร็อกอะฮ์ที่ {step.rakah} จาก {prayer.rakaat} · ขั้นที่ {index + 1}/{steps.length}
         </p>
-        <div className="step-main">
-          <PostureFigure posture={step.posture} />
-          <div>
-            <h2>{step.title}</h2>
-            {step.voice && (
-              <span className={step.voice === 'jahr' ? 'badge loud' : 'badge'}>
-                {step.voice === 'jahr' ? 'อ่านออกเสียง' : 'อ่านเบา ๆ'}
-              </span>
-            )}
-          </div>
+        <div className="figure-stage">
+          <PrayerFigure posture={step.posture} />
+        </div>
+        <div className="step-title">
+          <h2>{step.title}</h2>
+          {step.voice && (
+            <span className={step.voice === 'jahr' ? 'badge loud' : 'badge'}>
+              {step.voice === 'jahr' ? 'อ่านออกเสียง' : 'อ่านเบา ๆ'}
+            </span>
+          )}
         </div>
         <p>{step.body}</p>
-        {step.recitations.map((id) =>
-          id === 'niyyah' ? (
-            <RecitationCard key={id} rec={niyyahRecitation(prayer)} />
-          ) : (
-            <RecitationCard key={id} rec={RECITATIONS[id]} />
-          ),
-        )}
+        {step.recitations.map((id) => {
+          if (id === 'niyyah') return <RecitationCard key={id} rec={niyyahRecitation(prayer)} />;
+          if (id === 'surah')
+            return (
+              <div key={id}>
+                <div className="chips surah-chips" role="radiogroup" aria-label="เลือกซูเราะฮ์">
+                  {SHORT_SURAHS.map((sid) => (
+                    <button
+                      key={sid}
+                      role="radio"
+                      aria-checked={sid === surah}
+                      className={sid === surah ? 'chip on' : 'chip'}
+                      onClick={() => setSurah(sid)}
+                    >
+                      {RECITATIONS[sid].title.replace('ซูเราะฮ์', '')}
+                    </button>
+                  ))}
+                </div>
+                <RecitationCard rec={RECITATIONS[surah]} />
+              </div>
+            );
+          return <RecitationCard key={id} rec={RECITATIONS[id]} />;
+        })}
         <div className="stepper-nav">
           <button className="btn" onClick={() => go(index - 1)} disabled={index === 0}>
             ‹ ก่อนหน้า
@@ -241,7 +271,7 @@ function Texts() {
     'iftitah',
     'taawwudh',
     'fatiha',
-    'ikhlas',
+    ...SHORT_SURAHS,
     'ruku',
     'itidal',
     'qunut',
@@ -269,7 +299,7 @@ function StatusBadge({ status }: { status: 'fard' | 'sunnah' }) {
 }
 
 function RecitationCard({ rec, standalone }: { rec: Recitation; standalone?: boolean }) {
-  const [showMeaning, setShowMeaning] = useState(false);
+  const meaning = useContext(MeaningContext);
   const hasMeaning = rec.lines.some((l) => l.mean);
   return (
     <div className={standalone ? 'card recitation' : 'recitation'}>
@@ -278,6 +308,7 @@ function RecitationCard({ rec, standalone }: { rec: Recitation; standalone?: boo
         {rec.repeat && <span className="badge">×{rec.repeat}</span>}
         <StatusBadge status={rec.status} />
       </div>
+      {rec.about && <p className="about">{rec.about}</p>}
       {rec.note && <p className="muted small">{rec.note}</p>}
       {rec.lines.map((l) => (
         <div key={l.ar} className="line">
@@ -285,12 +316,12 @@ function RecitationCard({ rec, standalone }: { rec: Recitation; standalone?: boo
             {l.ar}
           </p>
           <p className="translit">{l.th}</p>
-          {showMeaning && l.mean && <p className="meaning">{l.mean}</p>}
+          {meaning.show && l.mean && <p className="meaning">{l.mean}</p>}
         </div>
       ))}
       {hasMeaning && (
-        <button className="link" onClick={() => setShowMeaning((v) => !v)}>
-          {showMeaning ? 'ซ่อนคำแปล' : 'แสดงคำแปล'}
+        <button className="link" onClick={meaning.toggle}>
+          {meaning.show ? 'ซ่อนคำแปล' : 'แสดงคำแปล'}
         </button>
       )}
     </div>
