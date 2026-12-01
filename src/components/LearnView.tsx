@@ -1,9 +1,9 @@
-import { createContext, useContext, useMemo, useState } from 'react';
+import { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import { CONDITIONS, PRAYER_INFO, WUDU_BREAKERS, WUDU_STEPS, buildSteps, type PrayerInfo } from '../content/guide';
 import { NIYYAH, RECITATIONS, SHORT_SURAHS, type Recitation } from '../content/recitations';
 import type { SalahKey } from '../lib/prayer';
 import { useStoredState } from '../lib/storage';
-import { PrayerFigure } from './PrayerFigure';
+import { ALL_POSE_FILES, PoseImage } from './PoseImage';
 
 type SurahId = (typeof SHORT_SURAHS)[number];
 const normalizeSurah = (raw: unknown): SurahId =>
@@ -161,6 +161,11 @@ function Practice({ prayerKey, onChange }: { prayerKey: SalahKey; onChange: (k: 
   const [surah, setSurah] = useStoredState<SurahId>('salah.surah', normalizeSurah);
   const step = steps[Math.min(index, steps.length - 1)];
 
+  // Warm the cache so switching steps never shows a blank frame.
+  useEffect(() => {
+    for (const src of ALL_POSE_FILES) new Image().src = src;
+  }, []);
+
   const choose = (k: SalahKey) => {
     onChange(k);
     setIndex(0);
@@ -187,9 +192,7 @@ function Practice({ prayerKey, onChange }: { prayerKey: SalahKey; onChange: (k: 
         <p className="eyebrow">
           {prayer.name} · ร็อกอะฮ์ที่ {step.rakah} จาก {prayer.rakaat} · ขั้นที่ {index + 1}/{steps.length}
         </p>
-        <div className="figure-stage">
-          <PrayerFigure posture={step.posture} />
-        </div>
+        <PoseImage posture={step.posture} />
         <div className="step-title">
           <h2>{step.title}</h2>
           {step.voice && (
@@ -250,6 +253,13 @@ function Practice({ prayerKey, onChange }: { prayerKey: SalahKey; onChange: (k: 
           ))}
         </ol>
       </details>
+      <p className="footnote">
+        ภาพท่าละหมาดจาก{' '}
+        <a href="https://github.com/BernardoDeveloper/salah-imagens" target="_blank" rel="noreferrer">
+          salah-imagens
+        </a>{' '}
+        (CC0) เป็นภาพวาดที่สร้างด้วย AI แล้วผ่านการตรวจทาน
+      </p>
     </>
   );
 }

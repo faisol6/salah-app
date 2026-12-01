@@ -18,7 +18,7 @@ export const PRAYER_INFO: PrayerInfo[] = [
   { key: 'isha', name: 'อิชาอ์', ar: 'الْعِشَاء', rakaat: 4, loudRakaat: 2, time: 'แสงแดงที่ขอบฟ้าหายไป จนถึงแสงอรุณ' },
 ];
 
-export type Posture = 'stand' | 'takbir' | 'ruku' | 'itidal' | 'qunut' | 'sujud' | 'sit' | 'salam';
+export type Posture = 'upright' | 'takbir' | 'stand' | 'ruku' | 'itidal' | 'qunut' | 'sujud' | 'sit' | 'tashahhud' | 'salam';
 
 export interface GuideStep {
   id: string;
@@ -43,7 +43,7 @@ export function buildSteps(p: PrayerInfo): GuideStep[] {
     if (rakah === 1) {
       add({
         rakah,
-        posture: 'stand',
+        posture: 'upright',
         title: 'ยืนตรง หันหน้าไปทางกิบลัต',
         body: `ตั้งใจว่าจะละหมาดฟัรฎู${p.name} ${p.rakaat} ร็อกอะฮ์ จะกล่าวเหนียตออกมาเบา ๆ ก่อนก็ได้ (ซุนนะฮ์)`,
         recitations: ['niyyah'],
@@ -148,7 +148,7 @@ export function buildSteps(p: PrayerInfo): GuideStep[] {
     if (rakah === 2 && p.rakaat > 2) {
       add({
         rakah,
-        posture: 'sit',
+        posture: 'tashahhud',
         title: 'ตะชะฮ์ฮุดแรก',
         body: 'กล่าวตักบีรแล้วลุกขึ้นนั่งบนเท้าซ้าย ตั้งเท้าขวา อ่านตะชะฮ์ฮุดและเศาะละวาต แล้วลุกขึ้นยืนสำหรับร็อกอะฮ์ที่ 3',
         recitations: ['tashahhud', 'salawat-short'],
@@ -158,7 +158,7 @@ export function buildSteps(p: PrayerInfo): GuideStep[] {
     if (isLast) {
       add({
         rakah,
-        posture: 'sit',
+        posture: 'tashahhud',
         title: 'ตะชะฮ์ฮุดสุดท้าย',
         body: 'กล่าวตักบีรแล้วนั่งตะวัรรุก คือสอดเท้าซ้ายไปใต้ขาขวา ก้นแตะพื้น ตั้งเท้าขวา อ่านตะชะฮ์ฮุดและเศาะละวาตอิบรอฮีมิยะฮ์',
         recitations: ['tashahhud', 'salawat-ibrahim'],
