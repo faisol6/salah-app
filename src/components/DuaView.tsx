@@ -20,7 +20,7 @@ export default function DuaView({ section, onSection }: Props) {
     <MeaningContext.Provider value={meaning}>
       <header className="page-head">
         <h1>ดุอาอ์และซิกร์</h1>
-        <p className="muted">อะซาน อิกอมะฮ์ หลังละหมาด และศอลาวาต</p>
+        <p className="muted">อะซาน หลังละหมาด ดุอาอ์ประจำวัน และศอลาวาต</p>
       </header>
 
       <div className="segmented sections" role="tablist">
@@ -45,8 +45,22 @@ export default function DuaView({ section, onSection }: Props) {
       </p>
       <p className="muted">{current.intro}</p>
 
-      {current.groups.map((g) => (
-        <section key={g.title} className="dua-group">
+      {current.groups.length > 4 && (
+        <nav className="chips dua-chips" aria-label="หมวดดุอาอ์">
+          {current.groups.map((g, i) => (
+            <button
+              key={g.title}
+              className="chip"
+              onClick={() => document.getElementById(`dua-g-${i}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+            >
+              {g.title}
+            </button>
+          ))}
+        </nav>
+      )}
+
+      {current.groups.map((g, i) => (
+        <section key={g.title} id={`dua-g-${i}`} className="dua-group">
           <h2 className="group-title">{g.title}</h2>
           {g.note && <p className="small muted">{g.note}</p>}
           {g.items.map((item) => (

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { DUAS, DUA_SECTIONS } from './duas';
+import { SURAHS } from '../lib/quran';
+import { DUAS, DUA_SECTIONS, DUA_SECTION_KEYS } from './duas';
 import { RECITATIONS } from './recitations';
 
 describe('dua sections', () => {
@@ -29,8 +30,27 @@ describe('dua sections', () => {
     }
   });
 
-  it('Quran items point at real ayahs (Ayat al-Kursi and 33:56)', () => {
+  it('Quran items point at real ayahs', () => {
     const quran = DUA_SECTIONS.flatMap((s) => s.groups.flatMap((g) => g.items)).filter((i) => i.kind === 'quran');
-    expect(quran.map((q) => (q.kind === 'quran' ? `${q.surah}:${q.ayah}` : ''))).toEqual(['2:255', '33:56']);
+    expect(quran.length).toBeGreaterThan(5);
+    for (const q of quran) {
+      if (q.kind !== 'quran') continue;
+      expect(q.ayah, `${q.surah}:${q.ayah}`).toBeLessThanOrEqual(SURAHS[q.surah - 1].ayahs);
+      expect(q.title, `${q.surah}:${q.ayah} title names the ayah`).toContain(`${q.surah}:${q.ayah}`);
+    }
+  });
+
+  it('every section key is stored-state safe and every daily category has items', () => {
+    expect(DUA_SECTIONS.map((s) => s.key)).toEqual(DUA_SECTION_KEYS);
+    const life = DUA_SECTIONS.find((s) => s.key === 'life')!;
+    expect(life.groups.length).toBeGreaterThanOrEqual(8);
+    for (const g of life.groups) expect(g.items.length, g.title).toBeGreaterThan(0);
+  });
+
+  it('no dua is listed twice in the same section', () => {
+    for (const s of DUA_SECTIONS) {
+      const ids = s.groups.flatMap((g) => g.items).flatMap((i) => (i.kind === 'text' ? [i.id] : []));
+      expect(new Set(ids).size, s.key).toBe(ids.length);
+    }
   });
 });

@@ -3,7 +3,7 @@ import { useLocation } from './lib/location';
 import { normalizeSettings } from './lib/prayer';
 import { DEFAULT_RULES, type HijriRules, type Shift } from './lib/hijri';
 import { useStoredState } from './lib/storage';
-import type { DuaSectionKey } from './content/duas';
+import { DUA_SECTION_KEYS, type DuaSectionKey } from './content/duas';
 import { PrayerTimesView } from './components/PrayerTimesView';
 import { QiblaView } from './components/QiblaView';
 import { LearnView } from './components/LearnView';
@@ -37,7 +37,7 @@ const normalizeRules = (raw: unknown): HijriRules => {
   return { thai: r.thai !== false, shifts, fallback: r.fallback === 1 ? 1 : DEFAULT_RULES.fallback };
 };
 const normalizeDuaSection = (raw: unknown): DuaSectionKey =>
-  raw === 'after' || raw === 'salawat' ? raw : 'adhan';
+  DUA_SECTION_KEYS.includes(raw as DuaSectionKey) ? (raw as DuaSectionKey) : 'adhan';
 
 const Loading = () => <p className="muted center">กำลังโหลด…</p>;
 

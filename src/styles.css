@@ -1419,6 +1419,10 @@ h3 {
   display: flex;
   flex-direction: column;
   gap: 10px;
+  scroll-margin-top: calc(env(safe-area-inset-top) + 68px);
+}
+.dua-chips {
+  flex-wrap: wrap;
 }
 .group-title {
   font-size: 18px;
