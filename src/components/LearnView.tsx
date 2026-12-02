@@ -6,6 +6,7 @@ import { useStoredState } from '../lib/storage';
 import { ALL_POSE_FILES, PoseImage } from './PoseImage';
 import { MeaningContext, RecitationCard, StatusBadge, useMeaningToggle } from './RecitationCard';
 import { DUAS } from '../content/duas';
+import { OthersView } from './OthersView';
 
 const TEXTS = { ...RECITATIONS, ...DUAS };
 
@@ -14,12 +15,13 @@ const normalizeSurah = (raw: unknown): SurahId =>
   SHORT_SURAHS.includes(raw as SurahId) ? (raw as SurahId) : 'ikhlas';
 
 
-type Section = 'basics' | 'wudu' | 'practice' | 'texts';
+type Section = 'basics' | 'wudu' | 'practice' | 'texts' | 'others';
 const SECTIONS: { key: Section; label: string }[] = [
   { key: 'basics', label: 'พื้นฐาน' },
   { key: 'wudu', label: 'น้ำละหมาด' },
   { key: 'practice', label: 'ฝึกทีละขั้น' },
   { key: 'texts', label: 'บทอ่าน' },
+  { key: 'others', label: 'ละหมาดอื่น ๆ' },
 ];
 
 export function LearnView({ onOpenDua }: { onOpenDua?: (section: 'after') => void }) {
@@ -34,9 +36,18 @@ export function LearnView({ onOpenDua }: { onOpenDua?: (section: 'after') => voi
         <p className="muted">ตามแนวทางมัซฮับชาฟิอี</p>
       </header>
 
-      <div className="segmented sections" role="tablist">
+      <div className="segmented sections scroll" role="tablist">
         {SECTIONS.map((s) => (
-          <button key={s.key} role="tab" aria-selected={section === s.key} className={section === s.key ? 'on' : ''} onClick={() => setSection(s.key)}>
+          <button
+            key={s.key}
+            role="tab"
+            aria-selected={section === s.key}
+            className={section === s.key ? 'on' : ''}
+            onClick={(e) => {
+              setSection(s.key);
+              e.currentTarget.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' });
+            }}
+          >
             {s.label}
           </button>
         ))}
@@ -53,6 +64,7 @@ export function LearnView({ onOpenDua }: { onOpenDua?: (section: 'after') => voi
       {section === 'wudu' && <Wudu />}
       {section === 'practice' && <Practice prayerKey={practice} onChange={setPractice} onOpenDua={onOpenDua} />}
       {section === 'texts' && <Texts />}
+      {section === 'others' && <OthersView />}
     </MeaningContext.Provider>
   );
 }

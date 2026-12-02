@@ -1689,3 +1689,223 @@ h3 {
   aspect-ratio: 1 / 1;
   display: block;
 }
+
+/* ---------- learn: scrollable sections ---------- */
+.sections.scroll {
+  overflow-x: auto;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+.sections.scroll::-webkit-scrollbar {
+  display: none;
+}
+.sections.scroll button {
+  flex: 1 0 auto;
+  padding: 8px 12px;
+}
+
+/* ---------- other prayers ---------- */
+.topic-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.topic-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-align: left;
+  cursor: pointer;
+}
+.topic-icon {
+  flex: none;
+  color: var(--primary);
+  background: var(--primary-soft);
+  border-radius: 12px;
+  padding: 8px;
+  width: 42px;
+  height: 42px;
+}
+.topic-text {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.topic-item .go {
+  float: none;
+  font-size: 22px;
+}
+.back-btn {
+  align-self: flex-start;
+}
+.topic-title {
+  font-size: 24px;
+}
+.topic-p {
+  margin: 0;
+}
+.mini-steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.mini-steps li {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+}
+.mini-steps li > span:last-child {
+  display: flex;
+  flex-direction: column;
+}
+.rule-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+.rule-table th,
+.rule-table td {
+  text-align: left;
+  vertical-align: top;
+  padding: 8px 6px;
+  border-bottom: 1px solid var(--border);
+}
+.rule-table th {
+  color: var(--muted);
+  font-weight: 600;
+}
+.rule-table td:first-child {
+  font-weight: 600;
+  width: 38%;
+}
+.pose-strip {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding-bottom: 4px;
+}
+.pose-strip figure {
+  flex: none;
+  width: 112px;
+  margin: 0;
+  text-align: center;
+}
+.pose-strip img {
+  width: 112px;
+  height: 112px;
+  border-radius: 12px;
+  background: #fcf5ea;
+  display: block;
+}
+.pose-strip figcaption {
+  font-size: 12px;
+  color: var(--muted);
+  margin-top: 4px;
+}
+.diagram {
+  margin: 0;
+}
+.diagram-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+.diagram figcaption {
+  text-align: center;
+  margin-top: 4px;
+}
+.diagram-svg .unit.kept {
+  fill: var(--primary);
+}
+.diagram-svg .unit.cut {
+  fill: none;
+  stroke: var(--muted);
+  stroke-width: 1.5;
+  stroke-dasharray: 4 3;
+}
+.diagram-svg .d-label {
+  font-size: 13px;
+  font-weight: 600;
+  fill: var(--text);
+}
+.diagram-svg .d-title {
+  font-size: 13px;
+  font-weight: 700;
+  fill: var(--text);
+}
+.diagram-svg .d-num,
+.diagram-svg .d-small {
+  font-size: 12px;
+  fill: var(--muted);
+}
+.diagram-svg .d-num.cut {
+  fill: var(--primary);
+  font-weight: 700;
+}
+.diagram-svg .band.a {
+  fill: color-mix(in srgb, var(--primary) 16%, transparent);
+}
+.diagram-svg .band.b {
+  fill: color-mix(in srgb, var(--gold) 20%, transparent);
+}
+.diagram-svg .d-arrow {
+  fill: none;
+  stroke: var(--primary);
+  stroke-width: 2.5;
+}
+.diagram-svg .d-arrow-head {
+  fill: var(--primary);
+}
+.diagram-svg .p {
+  stroke: var(--surface);
+  stroke-width: 1.5;
+}
+.diagram-svg .p.imam {
+  fill: var(--primary);
+}
+.diagram-svg .p.man {
+  fill: #3f8fd1;
+}
+.diagram-svg .p.boy {
+  fill: #7cb3e3;
+}
+.diagram-svg .p.woman {
+  fill: var(--gold);
+}
+.diagram-svg .p-text {
+  font-size: 11px;
+  font-weight: 700;
+  fill: #fff;
+}
+.qasr-tool input {
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text);
+  border-radius: 12px;
+  padding: 10px 12px;
+  min-height: 44px;
+  font: inherit;
+}
+.verdict {
+  margin: -6px 0 12px;
+  font-weight: 600;
+  font-size: 14px;
+}
+.verdict.yes {
+  color: #16a34a;
+}
+.verdict.ask {
+  color: var(--tj-four, #d97706);
+}
+.verdict.no {
+  color: var(--danger);
+}
