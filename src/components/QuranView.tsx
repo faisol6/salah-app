@@ -12,6 +12,7 @@ import {
 } from '../lib/quran';
 import { useStoredState } from '../lib/storage';
 import { AyahArabic, SpecialReadingList, TajweedLegend, useTajweed } from './TajweedText';
+import { PlayerBar, useRecitation } from './QuranPlayer';
 
 // Basmalah exactly as QuranEnc gives it for 1:1, shown above every surah except 1 and 9.
 const BASMALAH = 'بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ';
@@ -211,6 +212,13 @@ function Credits() {
         </a>{' '}
         แสดงตามต้นฉบับทุกตัวอักษร ไม่มีการแก้ไข เพิ่มเติม หรือตัดทอน
       </p>
+      <p>
+        เสียงอ่าน: สตรีมจาก{' '}
+        <a href="https://alquran.cloud/cdn" target="_blank" rel="noreferrer">
+          AlQuran Cloud (Islamic Network)
+        </a>{' '}
+        ลิขสิทธิ์เสียงเป็นของกอรีแต่ละท่าน ใช้เพื่อการศึกษาตามเงื่อนไขของผู้ให้บริการ
+      </p>
     </section>
   );
 }
@@ -252,6 +260,20 @@ function Reader({
   const [attempt, setAttempt] = useState(0);
   const listRef = useRef<HTMLDivElement>(null);
   const tajweed = useTajweed(surah, ayat);
+  const player = useRecitation(surah, info.ayahs);
+
+  /** First ayah on screen below the header: where "play" starts. */
+  const firstVisibleAyah = () => {
+    const items = listRef.current?.querySelectorAll<HTMLElement>('[data-ayah]');
+    if (items) for (const el of items) if (el.getBoundingClientRect().bottom > 110) return Number(el.dataset.ayah);
+    return 1;
+  };
+
+  // Keep the ayah being recited in view.
+  useEffect(() => {
+    if (player.current === null) return;
+    document.getElementById(`a-${player.current}`)?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  }, [player.current]);
 
   useEffect(() => {
     let cancelled = false;
@@ -358,7 +380,12 @@ function Reader({
           {ayat.map(([n, ar, th, notes]) => {
             const marked = marks.some((m) => m.s === surah && m.a === n);
             return (
-              <article key={n} id={`a-${n}`} data-ayah={n} className={marked ? 'ayah marked' : 'ayah'}>
+              <article
+                key={n}
+                id={`a-${n}`}
+                data-ayah={n}
+                className={['ayah', marked && 'marked', player.current === n && 'playing'].filter(Boolean).join(' ')}
+              >
                 <AyahArabic n={n} text={ar} marks={tajweed.get(n)} enabled={colours} />
                 {showTh && <p className="ayah-th">{th}</p>}
                 {showTh && notes && <p className="ayah-note">{notes}</p>}
@@ -366,6 +393,12 @@ function Reader({
                   <span className="muted small">
                     {surah}:{n}
                   </span>
+                  <button
+                    className="link"
+                    onClick={() => (player.current === n && player.playing ? player.toggle(() => n) : player.playAyah(n))}
+                  >
+                    {player.current === n && player.playing ? '❚❚ หยุด' : '▶ ฟัง'}
+                  </button>
                   <button className="link" onClick={() => onToggleMark({ s: surah, a: n })} aria-pressed={marked}>
                     {marked ? '★ บุ๊กมาร์กแล้ว' : '☆ บุ๊กมาร์ก'}
                   </button>
@@ -375,6 +408,8 @@ function Reader({
           })}
         </div>
       )}
+
+      {ayat && <PlayerBar api={player} surah={surah} startAt={firstVisibleAyah} />}
 
       {ayat && (
         <div className="reader-nav">
