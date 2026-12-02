@@ -92,3 +92,12 @@ describe('prayer guide', () => {
     }
   });
 });
+
+describe('wudu pictures', () => {
+  it('every step has a picture file and the order matches the steps', async () => {
+    const { existsSync } = await import('node:fs');
+    const { WUDU_STEPS } = await import('../content/guide');
+    expect(WUDU_STEPS.map((s) => s.image)).toEqual(['hands', 'hands', 'mouth', 'nose', 'face', 'arms', 'head', 'ears', 'feet', 'dua']);
+    for (const s of WUDU_STEPS) expect(existsSync(new URL(`../../public/wudu/${s.image}.webp`, import.meta.url)), s.image).toBe(true);
+  });
+});

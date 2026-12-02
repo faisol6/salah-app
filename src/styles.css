@@ -1672,3 +1672,20 @@ h3 {
 .fallback-title {
   margin: 14px 0 6px;
 }
+
+/* ---------- wudu pictures ---------- */
+.wudu-img {
+  margin: 10px 0 2px;
+  border-radius: 14px;
+  overflow: hidden;
+  background: #fbf3e2;
+  display: flex;
+  justify-content: center;
+}
+.wudu-img img {
+  width: 100%;
+  max-width: 340px;
+  height: auto;
+  aspect-ratio: 1 / 1;
+  display: block;
+}

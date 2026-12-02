@@ -187,39 +187,44 @@ export interface WuduStep {
   body: string;
   status: 'fard' | 'sunnah';
   recitations?: string[];
+  /** File in public/wudu/ (without .webp). */
+  image: WuduImage;
 }
 
+export const WUDU_IMAGES = ['hands', 'mouth', 'nose', 'face', 'arms', 'head', 'ears', 'feet', 'dua'] as const;
+export type WuduImage = (typeof WUDU_IMAGES)[number];
+
 export const WUDU_STEPS: WuduStep[] = [
-  { title: 'กล่าวบิสมิลลาฮ์', body: 'เริ่มด้วยการกล่าวบิสมิลลาฮ์', status: 'sunnah', recitations: ['bismillah'] },
-  { title: 'ล้างมือทั้งสอง', body: 'ล้างมือถึงข้อมือ 3 ครั้ง ให้น้ำทั่วซอกนิ้ว', status: 'sunnah' },
-  { title: 'บ้วนปาก', body: 'บ้วนปาก 3 ครั้ง', status: 'sunnah' },
-  { title: 'สูดน้ำเข้าจมูก', body: 'สูดน้ำเข้าจมูกเบา ๆ แล้วสั่งออก 3 ครั้ง', status: 'sunnah' },
+  { title: 'กล่าวบิสมิลลาฮ์', body: 'เริ่มด้วยการกล่าวบิสมิลลาฮ์', status: 'sunnah', image: 'hands', recitations: ['bismillah'] },
+  { title: 'ล้างมือทั้งสอง', body: 'ล้างมือถึงข้อมือ 3 ครั้ง ให้น้ำทั่วซอกนิ้ว', status: 'sunnah', image: 'hands' },
+  { title: 'บ้วนปาก', body: 'บ้วนปาก 3 ครั้ง', status: 'sunnah', image: 'mouth' },
+  { title: 'สูดน้ำเข้าจมูก', body: 'สูดน้ำเข้าจมูกเบา ๆ แล้วสั่งออก 3 ครั้ง', status: 'sunnah', image: 'nose' },
   {
     title: 'ตั้งเจตนา (เหนียต) และล้างหน้า',
     body: 'ตั้งเจตนาในใจพร้อมกับเริ่มล้างหน้า ล้างให้ทั่วตั้งแต่ไรผมถึงใต้คาง และจากหูถึงหู 3 ครั้ง',
-    status: 'fard',
+    status: 'fard', image: 'face',
     recitations: ['wudu-niyyah'],
   },
   {
     title: 'ล้างแขนทั้งสองถึงข้อศอก',
     body: 'ล้างแขนขวาก่อน ให้รวมข้อศอกด้วย แล้วจึงล้างแขนซ้าย ข้างละ 3 ครั้ง',
-    status: 'fard',
+    status: 'fard', image: 'arms',
   },
   {
     title: 'เช็ดศีรษะ',
     body: 'เอามือเปียกเช็ดศีรษะ อย่างน้อยบางส่วนก็ใช้ได้ ที่เป็นซุนนะฮ์คือเช็ดจากหน้าผากไปท้ายทอยแล้วกลับมา',
-    status: 'fard',
+    status: 'fard', image: 'head',
   },
-  { title: 'เช็ดหูทั้งสอง', body: 'เช็ดหูทั้งด้านในและด้านหลังด้วยน้ำใหม่', status: 'sunnah' },
+  { title: 'เช็ดหูทั้งสอง', body: 'เช็ดหูทั้งด้านในและด้านหลังด้วยน้ำใหม่', status: 'sunnah', image: 'ears' },
   {
     title: 'ล้างเท้าทั้งสองถึงตาตุ่ม',
     body: 'ล้างเท้าขวาก่อน ให้รวมตาตุ่มและทั่วซอกนิ้วเท้า แล้วจึงล้างเท้าซ้าย ข้างละ 3 ครั้ง',
-    status: 'fard',
+    status: 'fard', image: 'feet',
   },
   {
     title: 'ทำตามลำดับ และอ่านดุอาอ์',
     body: 'ทำฟัรฎูตามลำดับข้างต้น (ฟัรฎู) เสร็จแล้วหันหน้าไปทางกิบลัตอ่านดุอาอ์ (ซุนนะฮ์)',
-    status: 'fard',
+    status: 'fard', image: 'dua',
     recitations: ['wudu-dua'],
   },
 ];

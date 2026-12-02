@@ -143,11 +143,22 @@ function Wudu() {
               <h3>{s.title}</h3>
               <StatusBadge status={s.status} />
             </div>
+            <div className="wudu-img">
+              <img
+                src={`${import.meta.env.BASE_URL}wudu/${s.image}.webp`}
+                alt={s.title}
+                width={480}
+                height={480}
+                loading={i < 2 ? 'eager' : 'lazy'}
+                decoding="async"
+              />
+            </div>
             <p>{s.body}</p>
             {s.recitations?.map((id) => <RecitationCard key={id} rec={RECITATIONS[id]} />)}
           </li>
         ))}
       </ol>
+      <p className="footnote">ภาพขั้นตอนอาบน้ำละหมาดสร้างด้วย AI สำหรับแอปนี้ (ดู docs/wudu-images-prompt.md)</p>
     </>
   );
 }
