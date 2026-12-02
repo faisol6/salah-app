@@ -1,6 +1,7 @@
 import { Suspense, lazy, useState } from 'react';
 import { useLocation } from './lib/location';
 import { normalizeSettings } from './lib/prayer';
+import { DEFAULT_RULES, type HijriRules, type Shift } from './lib/hijri';
 import { useStoredState } from './lib/storage';
 import type { DuaSectionKey } from './content/duas';
 import { PrayerTimesView } from './components/PrayerTimesView';
@@ -28,7 +29,13 @@ type TimesView = 'times' | 'qibla';
 // The old separate Qibla tab now lives inside the prayer-times tab.
 const normalizeTab = (raw: unknown): Tab =>
   raw === 'qibla' ? 'times' : TABS.some((t) => t.key === raw) ? (raw as Tab) : 'times';
-const normalizeOffset = (raw: unknown): number => (raw === 1 || raw === -1 ? raw : 0);
+const normalizeRules = (raw: unknown): HijriRules => {
+  const r = (raw ?? {}) as Partial<HijriRules>;
+  const shifts: Record<string, Shift> = {};
+  if (r.shifts && typeof r.shifts === 'object')
+    for (const [k, v] of Object.entries(r.shifts)) if (/^\d+-\d+$/.test(k) && (v === 0 || v === 1)) shifts[k] = v;
+  return { thai: r.thai !== false, shifts, fallback: r.fallback === 1 ? 1 : DEFAULT_RULES.fallback };
+};
 const normalizeDuaSection = (raw: unknown): DuaSectionKey =>
   raw === 'after' || raw === 'salawat' ? raw : 'adhan';
 
@@ -41,7 +48,7 @@ export default function App() {
   const [timesView, setTimesView] = useState<TimesView>('times');
   const [duaSection, setDuaSection] = useStoredState<DuaSectionKey>('salah.duaSection', normalizeDuaSection);
   const [settings, setSettings] = useStoredState('salah.settings', normalizeSettings);
-  const [hijriOffset, setHijriOffset] = useStoredState('salah.hijriOffset', normalizeOffset);
+  const [hijriRules, setHijriRules] = useStoredState('salah.hijriRules', normalizeRules);
   const location = useLocation();
 
   const go = (t: Tab) => {
@@ -88,7 +95,7 @@ export default function App() {
                 location={location}
                 settings={settings}
                 onSettings={setSettings}
-                hijriOffset={hijriOffset}
+                hijriRules={hijriRules}
                 onOpenDua={openDua}
               />
             ) : (
@@ -96,7 +103,7 @@ export default function App() {
             )}
           </>
         )}
-        {tab === 'calendar' && <HijriCalendarView offset={hijriOffset} onOffset={setHijriOffset} />}
+        {tab === 'calendar' && <HijriCalendarView rules={hijriRules} onRules={setHijriRules} place={location.place} />}
         {tab === 'quran' && (
           <Suspense fallback={<Loading />}>
             <QuranView />

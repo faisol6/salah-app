@@ -3,6 +3,11 @@ import { ISLAMIC_DAYS, WHITE_DAYS, occasionsInYear, upcoming, type DatedDay, typ
 import { buildAllDayCalendar } from '../lib/calendar';
 import {
   HIJRI_MONTHS,
+  monthKey,
+  monthStatus,
+  monthStart,
+  type HijriRules,
+  type Shift,
   addDays,
   dayOf,
   daysBetween,
@@ -13,6 +18,7 @@ import {
   shiftMonth,
   toHijri,
 } from '../lib/hijri';
+import { distanceKm, type Place } from '../lib/location';
 import { useNow } from '../lib/storage';
 import { canShareCalendarFile, openCalendarFile, shareCalendarFile } from './CalendarCard';
 
@@ -37,31 +43,47 @@ function countdown(days: number): string {
 }
 
 interface Props {
-  offset: number;
-  onOffset: (n: number) => void;
+  rules: HijriRules;
+  onRules: (r: HijriRules) => void;
+  place: Place;
 }
 
-export function HijriCalendarView({ offset, onOffset }: Props) {
+// Mecca and Medina: within this many km the Saudi calendar is the one in use around you.
+const HARAMAIN = [
+  { lat: 21.4225, lng: 39.8262 },
+  { lat: 24.4672, lng: 39.6111 },
+];
+const nearHaramain = (p: Place) => HARAMAIN.some((h) => distanceKm(h, p) <= 400);
+
+const STATUS_TEXT = {
+  saudi: { badge: 'ปฏิทินซาอุฯ (อุมมุลกุรอ)', tone: 'ok' },
+  announced: { badge: '✓ ตรงกับประกาศจุฬาราชมนตรี', tone: 'ok' },
+  recorded: { badge: '✓ บันทึกโดยคุณ', tone: 'ok' },
+  estimated: { badge: '≈ ประมาณการ ยังไม่มีประกาศ (อาจต่าง ±1 วัน)', tone: 'warn' },
+} as const;
+
+export function HijriCalendarView({ rules, onRules, place }: Props) {
+
   const now = useNow(60_000);
-  const today = toHijri(now, offset);
+  const today = toHijri(now, rules);
   const [view, setView] = useState({ year: today.year, month: today.month });
   const [selected, setSelected] = useState(() => dayOf(now));
 
-  const first = fromHijri({ year: view.year, month: view.month, day: 1 }, offset, now);
-  const len = monthLength(view.year, view.month, offset);
+  const first = fromHijri({ year: view.year, month: view.month, day: 1 }, rules);
+  const len = monthLength(view.year, view.month, rules);
   const byDay = useMemo(() => {
     const map = new Map<string, DatedDay[]>();
-    for (const o of occasionsInYear(view.year, offset)) {
+    for (const o of occasionsInYear(view.year, rules)) {
       if (o.hijri.month !== view.month) continue;
       const k = String(o.hijri.day);
       map.set(k, [...(map.get(k) ?? []), o]);
     }
     return map;
-  }, [view.year, view.month, offset]);
+  }, [view.year, view.month, rules]);
 
-  const next = upcoming(now, today.year, offset, 6);
-  const selectedHijri = toHijri(selected, offset);
-  const selectedOccasions = occasionsInYear(selectedHijri.year, offset).filter((o) => sameDay(o.date, selected));
+  const next = upcoming(now, today.year, rules, 6);
+  const selectedHijri = toHijri(selected, rules);
+  const selectedOccasions = occasionsInYear(selectedHijri.year, rules).filter((o) => sameDay(o.date, selected));
 
   const go = (by: number) => setView((v) => shiftMonth(v.year, v.month, by));
   const goToday = () => {
@@ -71,14 +93,14 @@ export function HijriCalendarView({ offset, onOffset }: Props) {
 
   const icsForYear = () => {
     const start = dayOf(now).getTime();
-    const events = [...occasionsInYear(today.year, offset), ...occasionsInYear(today.year + 1, offset)]
+    const events = [...occasionsInYear(today.year, rules), ...occasionsInYear(today.year + 1, rules)]
       .filter((o) => o.hijri.day === o.info.day && o.date.getTime() >= start)
       .map((o) => ({
         uid: `${o.info.id}-${o.hijri.year}`,
         date: o.date,
         days: o.info.span ?? 1,
         title: `☪ ${o.info.name} ${o.hijri.year}`,
-        description: `${formatHijriThai(o.hijri)}\n${o.info.note}\nวันจริงอาจต่างได้ 1 วันตามประกาศจุฬาราชมนตรี`,
+        description: `${formatHijriThai(o.hijri)}\n${o.info.note}\n${o.estimated ? 'ประมาณการ: วันจริงอาจต่างได้ 1 วันตามประกาศจุฬาราชมนตรี' : 'ตามประกาศ'}`,
       }));
     return buildAllDayCalendar(events);
   };
@@ -89,6 +111,13 @@ export function HijriCalendarView({ offset, onOffset }: Props) {
         <h1>ปฏิทินอิสลาม</h1>
         <p className="muted">{gDate(now)}</p>
       </header>
+
+      {rules.thai && place.source === 'gps' && nearHaramain(place) && (
+        <button className="banner" onClick={() => onRules({ ...rules, thai: false })}>
+          <strong>คุณอยู่ที่ซาอุดีอาระเบีย</strong>
+          <span>สลับเป็นปฏิทินซาอุฯ เพื่อให้วันตรงกับที่นี่ แตะเพื่อสลับ</span>
+        </button>
+      )}
 
       <section className="card hero hijri-hero">
         <p className="eyebrow">วันนี้</p>
@@ -123,6 +152,10 @@ export function HijriCalendarView({ offset, onOffset }: Props) {
             ›
           </button>
         </div>
+
+        <p className={`month-status ${STATUS_TEXT[monthStatus(view.year, view.month, rules)].tone}`}>
+          {STATUS_TEXT[monthStatus(view.year, view.month, rules)].badge}
+        </p>
 
         <div className="grid weekdays" aria-hidden>
           {WEEKDAYS.map((w, i) => (
@@ -210,7 +243,7 @@ export function HijriCalendarView({ offset, onOffset }: Props) {
                     <b>{o.info.name}</b>
                     <span className="muted small">
                       {' '}
-                      · {formatHijriThai(o.hijri)} · {gShort(o.date)}
+                      · {formatHijriThai(o.hijri)} · {gShort(o.date)}{o.estimated ? ' (ประมาณ)' : ''}
                     </span>
                   </span>
                   <span className={n <= 7 ? 'when soon' : 'when'}>{countdown(n)}</span>
@@ -234,20 +267,86 @@ export function HijriCalendarView({ offset, onOffset }: Props) {
       </section>
 
       <section className="card">
-        <h3>ปรับให้ตรงกับประกาศ</h3>
-        <p className="small muted">
-          ปฏิทินนี้คำนวณแบบอุมมุลกุรอ ส่วนในไทยจุฬาราชมนตรีประกาศวันเริ่มเดือนจากการดูดวงจันทร์ จึงอาจต่างกัน 1 วัน
-          ถ้าประกาศไม่ตรงกับในแอป ให้เลื่อนวันตรงนี้ (มีผลกับวันที่ฮิจเราะฮ์ทั้งแอป)
-        </p>
+        <h3>ปฏิทินของที่ไหน</h3>
         <div className="segmented">
-          {/* offset −1: today counts as one Hijri day earlier, so the month starts a day later */}
-          {[1, 0, -1].map((n) => (
-            <button key={n} className={offset === n ? 'on' : ''} onClick={() => onOffset(n)}>
-              {n === 0 ? 'ตามคำนวณ' : n > 0 ? 'เริ่มเดือนเร็วกว่า 1 วัน' : 'เริ่มเดือนช้ากว่า 1 วัน'}
-            </button>
-          ))}
+          <button className={rules.thai ? 'on' : ''} onClick={() => onRules({ ...rules, thai: true })}>
+            ไทย
+          </button>
+          <button className={!rules.thai ? 'on' : ''} onClick={() => onRules({ ...rules, thai: false })}>
+            ซาอุฯ (ไปอุมเราะฮ์)
+          </button>
         </div>
+        <p className="small muted">
+          {rules.thai
+            ? 'ตามประกาศวันเริ่มเดือนของสำนักจุฬาราชมนตรี (ดูดวงจันทร์) เดือนที่ประกาศแล้วจะตรงกับไทยเป๊ะ เดือนที่ยังไม่ประกาศเป็นประมาณการ'
+            : 'ปฏิทินอุมมุลกุรอที่ซาอุดีอาระเบียใช้ ตรงกับวันที่เห็นในมักกะฮ์และมะดีนะฮ์ เมื่อกลับไทยแล้วอย่าลืมสลับกลับ'}
+        </p>
       </section>
+
+      {rules.thai && (
+        <section className="card">
+          <h3>
+            บันทึกประกาศ: {HIJRI_MONTHS[view.month - 1].th} {view.year}
+          </h3>
+          <p className="small muted">
+            {monthStatus(view.year, view.month, rules) === 'announced'
+              ? 'เดือนนี้ตรงกับประกาศจุฬาราชมนตรีที่ใส่ไว้ในแอปแล้ว'
+              : 'เมื่อจุฬาราชมนตรีประกาศวันที่ 1 ของเดือนนี้ ให้เลือกให้ตรง (เลื่อนเดือนด้านบนไปที่เดือนที่ต้องการ) วันสำคัญและไฟล์ปฏิทินจะปรับตาม'}
+          </p>
+          {monthStatus(view.year, view.month, rules) !== 'announced' && (
+            <>
+              <div className="segmented">
+                {(
+                  [
+                    [0, 'เริ่มตามที่คำนวณ'],
+                    [1, 'เริ่มช้ากว่า 1 วัน'],
+                  ] as [Shift, string][]
+                ).map(([n, label]) => (
+                  <button
+                    key={n}
+                    className={rules.shifts[monthKey(view.year, view.month)] === n ? 'on' : ''}
+                    onClick={() => onRules({ ...rules, shifts: { ...rules.shifts, [monthKey(view.year, view.month)]: n } })}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+              <p className="small muted">
+                วันที่ 1 ของเดือนนี้ตอนนี้ตรงกับ <b>{gShort(monthStart(view.year, view.month, rules))}</b>
+              </p>
+              {rules.shifts[monthKey(view.year, view.month)] !== undefined && (
+                <button
+                  className="link"
+                  onClick={() => {
+                    const { [monthKey(view.year, view.month)]: _removed, ...rest } = rules.shifts;
+                    onRules({ ...rules, shifts: rest });
+                  }}
+                >
+                  ล้างที่บันทึกไว้
+                </button>
+              )}
+            </>
+          )}
+
+          <h4 className="fallback-title">เดือนที่ยังไม่มีประกาศ</h4>
+          <div className="segmented">
+            {(
+              [
+                [0, 'เท่ากับคำนวณ'],
+                [1, 'ช้ากว่า 1 วัน'],
+              ] as [Shift, string][]
+            ).map(([n, label]) => (
+              <button key={n} className={rules.fallback === n ? 'on' : ''} onClick={() => onRules({ ...rules, fallback: n })}>
+                {label}
+              </button>
+            ))}
+          </div>
+          <p className="small muted">
+            ปีนี้ไทยประกาศช้ากว่าซาอุฯ 1 วันทั้ง 3 ครั้ง (รอมฎอน อีดิ้ลฟิฏรี อีดิ้ลอัฎฮา) แต่บางปีตรงกัน จึงตั้งค่าเริ่มต้นไว้ที่ "เท่ากับคำนวณ"
+            และจะแก้เป็นวันจริงเมื่อมีประกาศ
+          </p>
+        </section>
+      )}
     </>
   );
 }

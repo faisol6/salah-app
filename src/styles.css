@@ -1655,3 +1655,20 @@ h3 {
 .special-list .badge {
   margin-right: 4px;
 }
+
+/* ---------- hijri mode and status ---------- */
+.month-status {
+  margin: 0 0 8px;
+  text-align: center;
+  font-size: 13px;
+  font-weight: 600;
+}
+.month-status.ok {
+  color: var(--primary);
+}
+.month-status.warn {
+  color: var(--tj-four, #d97706);
+}
+.fallback-title {
+  margin: 14px 0 6px;
+}

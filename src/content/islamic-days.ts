@@ -1,4 +1,4 @@
-import { addDays, fromHijri, type HijriDate } from '../lib/hijri';
+import { addDays, fromHijri, monthStatus, type HijriDate, type HijriRules } from '../lib/hijri';
 
 export type DayKind = 'eid' | 'fast' | 'month' | 'history' | 'forbidden';
 
@@ -57,25 +57,32 @@ export interface DatedDay {
   info: IslamicDay;
   hijri: HijriDate;
   date: Date;
+  /** Thai mode, month not announced yet: the date may move by a day after the announcement. */
+  estimated: boolean;
 }
 
 /** All occasions in the given Hijri year, with their Gregorian dates. */
-export function occasionsInYear(year: number, offset: number): DatedDay[] {
+export function occasionsInYear(year: number, rules: HijriRules): DatedDay[] {
   const out: DatedDay[] = [];
   for (const info of ISLAMIC_DAYS) {
-    const start = fromHijri({ year, month: info.month, day: info.day }, offset);
+    const start = fromHijri({ year, month: info.month, day: info.day }, rules);
     if (!start) continue;
     for (let i = 0; i < (info.span ?? 1); i++) {
-      out.push({ info, hijri: { year, month: info.month, day: info.day + i }, date: addDays(start, i) });
+      out.push({
+        info,
+        hijri: { year, month: info.month, day: info.day + i },
+        date: addDays(start, i),
+        estimated: monthStatus(year, info.month, rules) === 'estimated',
+      });
     }
   }
   return out.sort((a, b) => a.date.getTime() - b.date.getTime());
 }
 
 /** Next occasions from `today` (inclusive), first day of multi-day ones only. */
-export function upcoming(today: Date, hijriYear: number, offset: number, count: number): DatedDay[] {
+export function upcoming(today: Date, hijriYear: number, rules: HijriRules, count: number): DatedDay[] {
   const start = new Date(today.getFullYear(), today.getMonth(), today.getDate()).getTime();
-  return [...occasionsInYear(hijriYear, offset), ...occasionsInYear(hijriYear + 1, offset)]
+  return [...occasionsInYear(hijriYear, rules), ...occasionsInYear(hijriYear + 1, rules)]
     .filter((d) => d.hijri.day === d.info.day && d.date.getTime() >= start)
     .slice(0, count);
 }
