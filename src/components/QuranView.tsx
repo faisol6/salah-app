@@ -11,6 +11,7 @@ import {
   type Ayah,
 } from '../lib/quran';
 import { useStoredState } from '../lib/storage';
+import { AyahArabic, SpecialReadingList, TajweedLegend, useTajweed } from './TajweedText';
 
 // Basmalah exactly as QuranEnc gives it for 1:1, shown above every surah except 1 and 9.
 const BASMALAH = 'بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ';
@@ -37,6 +38,7 @@ export default function QuranView() {
   const [marks, setMarks] = useStoredState<Place[]>('salah.quran.marks', normalizeMarks);
   const [size, setSize] = useStoredState('salah.quran.size', normalizeSize);
   const [showTh, setShowTh] = useStoredState('salah.quran.translation', normalizeBool);
+  const [colours, setColours] = useStoredState('salah.quran.tajweed', normalizeBool);
 
   const toggleMark = useCallback(
     (p: Place) =>
@@ -62,6 +64,8 @@ export default function QuranView() {
         onSize={setSize}
         showTh={showTh}
         onShowTh={setShowTh}
+        colours={colours}
+        onColours={setColours}
       />
     );
   }
@@ -132,6 +136,7 @@ function SurahList({ last, marks, onOpen }: { last: Place | null; marks: Place[]
         {results.length === 0 && <li className="muted empty">ไม่พบซูเราะฮ์ที่ค้นหา</li>}
       </ul>
 
+      <SpecialReadingList names={(n) => surahTitle(n).th} onOpen={(s, a) => onOpen(s, a)} />
       <OfflineCard />
       <Credits />
     </>
@@ -222,14 +227,31 @@ interface ReaderProps {
   onSize: (n: number) => void;
   showTh: boolean;
   onShowTh: (v: boolean) => void;
+  colours: boolean;
+  onColours: (v: boolean) => void;
 }
 
-function Reader({ surah, startAyah, onBack, onOpen, onRead, marks, onToggleMark, size, onSize, showTh, onShowTh }: ReaderProps) {
+function Reader({
+  surah,
+  startAyah,
+  onBack,
+  onOpen,
+  onRead,
+  marks,
+  onToggleMark,
+  size,
+  onSize,
+  showTh,
+  onShowTh,
+  colours,
+  onColours,
+}: ReaderProps) {
   const info = surahTitle(surah);
   const [ayat, setAyat] = useState<Ayah[] | null>(null);
   const [error, setError] = useState('');
   const [attempt, setAttempt] = useState(0);
   const listRef = useRef<HTMLDivElement>(null);
+  const tajweed = useTajweed(surah, ayat);
 
   useEffect(() => {
     let cancelled = false;
@@ -301,11 +323,20 @@ function Reader({ surah, startAyah, onBack, onOpen, onRead, marks, onToggleMark,
         >
           ไทย
         </button>
+        <button
+          className={colours ? 'round on' : 'round'}
+          onClick={() => onColours(!colours)}
+          aria-pressed={colours}
+          aria-label={colours ? 'ซ่อนสีตัจญ์วีด' : 'แสดงสีตัจญ์วีด'}
+        >
+          สี
+        </button>
       </div>
 
       <div className="surah-banner">
         <span className="ar">سُورَةُ {info.ar}</span>
       </div>
+      {colours && <TajweedLegend />}
       {surah !== 1 && surah !== 9 && (
         <p className="ar basmalah" lang="ar" dir="rtl">
           {BASMALAH}
@@ -328,9 +359,7 @@ function Reader({ surah, startAyah, onBack, onOpen, onRead, marks, onToggleMark,
             const marked = marks.some((m) => m.s === surah && m.a === n);
             return (
               <article key={n} id={`a-${n}`} data-ayah={n} className={marked ? 'ayah marked' : 'ayah'}>
-                <p className="ar quran" lang="ar" dir="rtl">
-                  {ar} <span className="ayah-end">{'۝' + arabicNumber(n)}</span>
-                </p>
+                <AyahArabic n={n} text={ar} marks={tajweed.get(n)} enabled={colours} />
                 {showTh && <p className="ayah-th">{th}</p>}
                 {showTh && notes && <p className="ayah-note">{notes}</p>}
                 <div className="ayah-actions">
