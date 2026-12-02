@@ -17,8 +17,8 @@ export function LocationBar({ location }: { location: LocationApi }) {
         </div>
       </div>
       <div className="loc-actions">
-        <button className="btn" onClick={locate} disabled={locating}>
-          {locating ? 'กำลังหา…' : 'ใช้ตำแหน่งปัจจุบัน'}
+        <button className="btn" onClick={() => locate()} disabled={locating}>
+          {locating ? 'กำลังหา…' : place.source === 'gps' ? '↻ อัปเดตตำแหน่ง' : 'ใช้ตำแหน่งปัจจุบัน'}
         </button>
         <select
           className="btn"

@@ -170,6 +170,13 @@ export function buildSteps(p: PrayerInfo): GuideStep[] {
         body: 'หันหน้าไปทางขวาพร้อมกล่าวสลาม แล้วหันไปทางซ้ายกล่าวอีกครั้ง เป็นอันเสร็จการละหมาด',
         recitations: ['salam'],
       });
+      add({
+        rakah,
+        posture: 'sit',
+        title: 'หลังละหมาด: ซิกร์และดุอาอ์',
+        body: 'นั่งที่เดิมต่อสักครู่ อ่านอิสติฆฟาร 3 ครั้ง แล้วตามด้วยซิกร์และดุอาอ์ (ซุนนะฮ์) ดูครบทุกบทและที่นับตัสบีหฺได้ในแท็บ "ดุอาอ์"',
+        recitations: ['istighfar', 'antas-salam', 'tasbih-33'],
+      });
     }
   }
   return steps;

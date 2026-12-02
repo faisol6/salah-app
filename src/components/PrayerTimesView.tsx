@@ -25,9 +25,10 @@ interface Props {
   settings: PrayerSettings;
   onSettings: (s: PrayerSettings) => void;
   hijriOffset: number;
+  onOpenDua: (section: 'adhan' | 'after') => void;
 }
 
-export function PrayerTimesView({ location, settings, onSettings, hijriOffset }: Props) {
+export function PrayerTimesView({ location, settings, onSettings, hijriOffset, onOpenDua }: Props) {
   const now = useNow(1000);
   const { lat, lng } = location.place;
   const today = dayTimes(lat, lng, now, settings);
@@ -58,6 +59,14 @@ export function PrayerTimesView({ location, settings, onSettings, hijriOffset }:
         <p className="hero-time">{formatTime(next.time)}</p>
         <p className="countdown">อีก {formatCountdown(next.time.getTime() - now.getTime())}</p>
         {current && <p className="muted small">ขณะนี้อยู่ในเวลาละหมาด{PRAYER_NAMES[current]}</p>}
+        <div className="hero-actions">
+          <button className="chip-btn" onClick={() => onOpenDua('adhan')}>
+            ดุอาอ์ตอนอะซาน
+          </button>
+          <button className="chip-btn" onClick={() => onOpenDua('after')}>
+            ซิกร์หลังละหมาด
+          </button>
+        </div>
       </section>
 
       <ul className="card times">

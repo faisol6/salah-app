@@ -867,67 +867,141 @@ h3 {
 
 /* ---------- qibla ---------- */
 .compass-card {
-  transition: box-shadow 0.2s;
+  transition: box-shadow 0.25s;
 }
 .compass-card.aligned {
-  box-shadow: 0 0 0 3px var(--primary);
+  box-shadow:
+    0 0 0 2px #22c55e,
+    0 10px 30px color-mix(in srgb, #22c55e 22%, transparent);
 }
 .compass-wrap {
-  max-width: 320px;
-  margin: 0 auto;
+  max-width: 330px;
+  margin: 4px auto 8px;
 }
 .compass {
   width: 100%;
   height: auto;
   display: block;
+  overflow: visible;
 }
-.compass .dial {
+.compass .dial-in {
+  stop-color: var(--surface);
+}
+.compass .dial-out {
+  stop-color: var(--surface-2);
+}
+.compass .bezel-a {
+  stop-color: #b98d34;
+}
+.compass .bezel-b {
+  stop-color: #f2d991;
+}
+.compass .bezel-inner {
   fill: var(--surface-2);
-  stroke: var(--border);
-  stroke-width: 2;
 }
-.compass-card.aligned .dial {
-  fill: var(--primary-soft);
-  stroke: var(--primary);
+.compass .dial-face {
+  stroke: color-mix(in srgb, var(--gold) 35%, transparent);
+  stroke-width: 1;
+}
+.compass .dial-ring {
+  fill: none;
+  stroke: var(--border);
+  stroke-width: 1;
+}
+.compass .dial-ring.faint {
+  stroke-dasharray: 2 4;
 }
 .compass .tick {
   stroke: var(--muted);
-  stroke-width: 1.5;
+  stroke-width: 1.2;
+  opacity: 0.55;
+  stroke-linecap: round;
 }
 .compass .tick.major {
   stroke: var(--text);
+  stroke-width: 2;
+  opacity: 0.8;
+}
+.compass .tick.cardinal-tick {
+  stroke: var(--text);
   stroke-width: 3;
+  opacity: 1;
+}
+.compass .deg-label {
+  font-size: 10px;
+  font-weight: 600;
+  fill: var(--muted);
 }
 .compass .cardinal {
-  fill: var(--muted);
-  font-size: 18px;
-  font-weight: 700;
+  font-size: 21px;
+  font-weight: 800;
+  fill: var(--text);
 }
 .compass .cardinal.north {
-  fill: var(--danger);
+  fill: #d64545;
+}
+.compass .needle {
+  fill: var(--gold);
+  stroke: color-mix(in srgb, var(--gold) 60%, #000);
+  stroke-width: 0.8;
+}
+.compass .needle-tail {
+  fill: var(--muted);
+  opacity: 0.6;
+}
+.compass .kaaba-badge {
+  fill: var(--surface);
+  stroke: var(--gold);
+  stroke-width: 2.5;
+}
+.compass .kaaba-cube {
+  fill: var(--kaaba);
+}
+.compass .kaaba-band,
+.compass .kaaba-door {
+  fill: var(--gold);
+}
+.compass .hub {
+  fill: var(--surface);
+  stroke: var(--gold);
+  stroke-width: 2.5;
+}
+.compass .hub-dot {
+  fill: var(--gold);
 }
 .compass .pointer {
   fill: var(--primary);
 }
-.compass .qibla-line {
-  stroke: var(--gold);
-  stroke-width: 4;
+.compass .zone {
+  fill: none;
+  stroke: color-mix(in srgb, var(--primary) 45%, transparent);
+  stroke-width: 7;
   stroke-linecap: round;
 }
-.compass .kaaba {
-  fill: var(--kaaba);
-  stroke: var(--gold);
-  stroke-width: 1.5;
+.compass.aligned .zone {
+  stroke: #22c55e;
+  stroke-width: 9;
 }
-.compass .kaaba-band {
-  fill: var(--gold);
+.compass.aligned .pointer {
+  fill: #22c55e;
 }
-.compass .hub {
-  fill: var(--gold);
+.compass.aligned .kaaba-badge {
+  stroke: #22c55e;
+  animation: kaaba-pulse 1.6s ease-in-out infinite;
+}
+@keyframes kaaba-pulse {
+  50% {
+    stroke-width: 5.5;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .compass.aligned .kaaba-badge {
+    animation: none;
+  }
 }
 .guidance {
   text-align: center;
-  margin-top: 8px;
+  margin-top: 4px;
 }
 .guidance .big {
   font-size: 22px;
@@ -935,10 +1009,25 @@ h3 {
   margin: 0;
 }
 .guidance .big.ok {
-  color: var(--primary);
+  color: #16a34a;
 }
-.guidance p {
-  margin: 2px 0 0;
+.stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-top: 14px;
+}
+.stats > div {
+  background: var(--surface-2);
+  border-radius: 12px;
+  padding: 8px 6px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+}
+.stats b {
+  font-size: 17px;
+  font-variant-numeric: tabular-nums;
 }
 .tips ul,
 .bullets {
@@ -1293,4 +1382,143 @@ h3 {
 .tab.active {
   color: var(--primary);
   font-weight: 600;
+}
+
+/* ---------- times / qibla switch ---------- */
+.view-switch button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: 15px;
+}
+.view-switch svg {
+  width: 18px;
+  height: 18px;
+}
+.hero-actions {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+.chip-btn {
+  appearance: none;
+  border: 1px solid rgb(255 255 255 / 0.45);
+  background: rgb(255 255 255 / 0.14);
+  color: inherit;
+  border-radius: 999px;
+  padding: 6px 12px;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+/* ---------- dua ---------- */
+.dua-group {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.group-title {
+  font-size: 18px;
+  margin-top: 8px;
+  padding-left: 10px;
+  border-left: 4px solid var(--gold);
+}
+.dua-group > .small {
+  margin: -4px 0 0;
+}
+.when-line {
+  margin: 6px 0 0;
+  font-size: 13px;
+  color: var(--primary);
+  font-weight: 600;
+}
+.source-line {
+  margin: 8px 0 0;
+  font-size: 12px;
+  color: var(--muted);
+}
+.recitation .note {
+  margin-top: 10px;
+}
+.tasbih {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+.tasbih .rec-head {
+  width: 100%;
+}
+.tasbih-btn {
+  appearance: none;
+  width: min(250px, 72vw);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 3px solid var(--gold);
+  background: radial-gradient(circle at 50% 38%, var(--surface), var(--primary-soft));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  cursor: pointer;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+  transition: transform 0.08s;
+}
+.tasbih-btn:active {
+  transform: scale(0.97);
+}
+.tasbih-btn.done {
+  border-color: #22c55e;
+}
+.tasbih-ar {
+  font-size: 28px;
+  line-height: 1.6;
+  padding: 0 14px;
+}
+.tasbih-th {
+  font-size: 14px;
+  color: var(--primary);
+  font-weight: 600;
+  padding: 0 10px;
+}
+.tasbih-count {
+  font-size: 44px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+}
+.tasbih-count small {
+  font-size: 18px;
+  color: var(--muted);
+  font-weight: 600;
+}
+.tasbih-done {
+  font-size: 22px;
+  font-weight: 700;
+  color: #16a34a;
+}
+.tasbih-steps {
+  display: flex;
+  gap: 8px;
+}
+.tasbih-steps span {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+}
+.tasbih-steps .now {
+  background: var(--gold);
+  border-color: var(--gold);
+}
+.tasbih-steps .on {
+  background: var(--primary);
+  border-color: var(--primary);
 }

@@ -12,24 +12,29 @@ interface IOSOrientationEvent extends DeviceOrientationEvent {
 
 type PermissionFn = () => Promise<'granted' | 'denied'>;
 
+const permissionFn = (): PermissionFn | undefined =>
+  typeof window.DeviceOrientationEvent === 'undefined'
+    ? undefined
+    : (window.DeviceOrientationEvent as unknown as { requestPermission?: PermissionFn }).requestPermission;
+
 function useCompass() {
   const [state, setState] = useState<CompassState>('idle');
   const [heading, setHeading] = useState<number | null>(null);
   const [accuracy, setAccuracy] = useState<number | null>(null);
   const smoothed = useRef<number | null>(null);
+  /** iOS only lets a page read the compass after a tap; Android starts by itself. */
+  const needsTap = typeof permissionFn() === 'function';
 
   const start = async () => {
     if (typeof window.DeviceOrientationEvent === 'undefined') {
       setState('unsupported');
       return;
     }
-    const requestPermission = (window.DeviceOrientationEvent as unknown as { requestPermission?: PermissionFn })
-      .requestPermission;
-    if (typeof requestPermission === 'function') {
-      // iOS: must be called from a tap.
+    const request = permissionFn();
+    if (typeof request === 'function') {
       setState('requesting');
       try {
-        if ((await requestPermission()) !== 'granted') {
+        if ((await request()) !== 'granted') {
           setState('denied');
           return;
         }
@@ -40,6 +45,12 @@ function useCompass() {
     }
     setState('active');
   };
+
+  useEffect(() => {
+    if (!needsTap) void start();
+    // Only on mount.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   useEffect(() => {
     if (state !== 'active') return;
@@ -72,10 +83,12 @@ function useCompass() {
     };
   }, [state]);
 
-  return { state, heading, accuracy, start };
+  return { state, heading, accuracy, start, needsTap };
 }
 
+const C = 170; // centre of the 340 × 340 drawing
 const TICKS = Array.from({ length: 72 }, (_, i) => i * 5);
+const DEGREE_LABELS = [30, 60, 120, 150, 210, 240, 300, 330];
 const CARDINALS = [
   { deg: 0, label: 'N' },
   { deg: 90, label: 'E' },
@@ -83,118 +96,236 @@ const CARDINALS = [
   { deg: 270, label: 'W' },
 ];
 
+/** Where an angle lands on a circle of radius r, measured clockwise from the top. */
+const polar = (deg: number, r: number): [number, number] => {
+  const a = (deg * Math.PI) / 180;
+  return [C + r * Math.sin(a), C - r * Math.cos(a)];
+};
+
+function arc(from: number, to: number, r: number): string {
+  const [x1, y1] = polar(from, r);
+  const [x2, y2] = polar(to, r);
+  return `M${x1.toFixed(2)} ${y1.toFixed(2)}A${r} ${r} 0 0 1 ${x2.toFixed(2)} ${y2.toFixed(2)}`;
+}
+
+function CompassDial({ heading, qibla, aligned }: { heading: number | null; qibla: number; aligned: boolean }) {
+  const rotation = heading === null ? 0 : -heading;
+  const [kx, ky] = polar(qibla, 142);
+  return (
+    <svg
+      viewBox="0 0 340 340"
+      className={aligned ? 'compass aligned' : 'compass'}
+      role="img"
+      aria-label={`เข็มทิศ กิบลัตอยู่ที่ ${Math.round(qibla)} องศาจากทิศเหนือ`}
+    >
+      <defs>
+        <radialGradient id="dialFace" cx="50%" cy="42%" r="62%">
+          <stop offset="0%" className="dial-in" />
+          <stop offset="100%" className="dial-out" />
+        </radialGradient>
+        <linearGradient id="bezel" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" className="bezel-a" />
+          <stop offset="50%" className="bezel-b" />
+          <stop offset="100%" className="bezel-a" />
+        </linearGradient>
+        <filter id="glow" x="-20%" y="-20%" width="140%" height="140%">
+          <feGaussianBlur stdDeviation="3.5" result="b" />
+          <feMerge>
+            <feMergeNode in="b" />
+            <feMergeNode in="SourceGraphic" />
+          </feMerge>
+        </filter>
+      </defs>
+
+      {/* fixed parts: bezel, target zone and the pointer for where the phone is facing */}
+      <circle cx={C} cy={C} r="166" className="bezel-ring" fill="url(#bezel)" />
+      <circle cx={C} cy={C} r="158" className="bezel-inner" />
+      <path d={arc(-9, 9, 162)} className="zone" filter={aligned ? 'url(#glow)' : undefined} />
+      <path d="M170 21 L160 3 Q170 -2 180 3 Z" className="pointer" />
+
+      {/* the dial turns opposite to the phone so north stays north */}
+      <g transform={`rotate(${rotation} ${C} ${C})`}>
+        <circle cx={C} cy={C} r="152" fill="url(#dialFace)" className="dial-face" />
+        <circle cx={C} cy={C} r="96" className="dial-ring" />
+        <circle cx={C} cy={C} r="58" className="dial-ring faint" />
+
+        {TICKS.map((d) => {
+          const major = d % 30 === 0;
+          const [x1, y1] = polar(d, 150);
+          const [x2, y2] = polar(d, major ? 135 : 142);
+          return (
+            <line
+              key={d}
+              x1={x1}
+              y1={y1}
+              x2={x2}
+              y2={y2}
+              className={d % 90 === 0 ? 'tick cardinal-tick' : major ? 'tick major' : 'tick'}
+            />
+          );
+        })}
+
+        {DEGREE_LABELS.map((d) => {
+          const [x, y] = polar(d, 122);
+          return (
+            <text
+              key={d}
+              x={x}
+              y={y}
+              className="deg-label"
+              textAnchor="middle"
+              dominantBaseline="central"
+              transform={`rotate(${d} ${x} ${y})`}
+            >
+              {d}
+            </text>
+          );
+        })}
+
+        {CARDINALS.map((c) => {
+          const [x, y] = polar(c.deg, 112);
+          return (
+            <text
+              key={c.label}
+              x={x}
+              y={y}
+              className={c.label === 'N' ? 'cardinal north' : 'cardinal'}
+              textAnchor="middle"
+              dominantBaseline="central"
+              transform={`rotate(${c.deg} ${x} ${y})`}
+            >
+              {c.label}
+            </text>
+          );
+        })}
+
+        {/* qibla needle and the Kaaba marker on the rim */}
+        <g transform={`rotate(${qibla} ${C} ${C})`}>
+          <path d={`M${C} ${C - 24} L${C - 7} ${C - 38} L${C} ${C - 92} L${C + 7} ${C - 38} Z`} className="needle" />
+          <path d={`M${C} ${C + 24} L${C - 5} ${C + 34} L${C} ${C + 28} L${C + 5} ${C + 34} Z`} className="needle-tail" />
+        </g>
+        {/* counter-rotated so the Kaaba always stands upright on screen */}
+        <g transform={`translate(${kx} ${ky}) rotate(${-rotation})`} className="kaaba-marker">
+          <circle r="19" className="kaaba-badge" />
+          <rect x="-10" y="-10" width="20" height="20" rx="2.5" className="kaaba-cube" />
+          <rect x="-10" y="-5.5" width="20" height="4" className="kaaba-band" />
+          <rect x="-2.6" y="1" width="5.2" height="9" rx="1" className="kaaba-door" />
+        </g>
+      </g>
+
+      <circle cx={C} cy={C} r="15" className="hub" />
+      <circle cx={C} cy={C} r="5.5" className="hub-dot" />
+    </svg>
+  );
+}
+
 export function QiblaView({ location }: { location: LocationApi }) {
   const { lat, lng } = location.place;
   const qibla = qiblaBearing(lat, lng);
   const distance = distanceToKaabaKm(lat, lng);
-  const { state, heading, accuracy, start } = useCompass();
+  const { state, heading, accuracy, start, needsTap } = useCompass();
+
+  // Opening the compass asks for the current position right away.
+  useEffect(() => {
+    void location.autoLocate();
+    // Only when the screen opens.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const live = state === 'active' && heading !== null;
-  const rotation = live ? -heading : 0;
   const diff = live ? angleDiff(heading, qibla) : null;
   const aligned = diff !== null && Math.abs(diff) <= 5;
 
-  let guidance = '';
-  if (diff !== null) {
-    if (aligned) guidance = 'ตรงทิศกิบลัตแล้ว';
-    else guidance = `${diff > 0 ? 'หมุนไปทางขวา' : 'หมุนไปทางซ้าย'} อีก ${Math.round(Math.abs(diff))}°`;
-  }
+  // One tap on iOS: allow the compass sensor and refresh the position (unless a city was picked).
+  const onStart = () => {
+    void start();
+    if (location.place.source !== 'city') location.locate({ auto: true });
+  };
 
   return (
     <>
       <header className="page-head">
         <h1>ทิศกิบลัต</h1>
         <p className="muted">
-          {Math.round(qibla)}° จากทิศเหนือ (ทาง{compassPoint(qibla)}) · ห่างจากกะอ์บะฮ์ประมาณ{' '}
-          {Math.round(distance).toLocaleString('th-TH')} กม.
+          กะอ์บะฮ์อยู่ทาง{compassPoint(qibla)} มุม {Math.round(qibla)}° จากทิศเหนือ
         </p>
       </header>
 
       <LocationBar location={location} />
+      {location.locating && <p className="muted small center">กำลังหาตำแหน่งปัจจุบันเพื่อคำนวณทิศ…</p>}
 
       <section className={aligned ? 'card compass-card aligned' : 'card compass-card'}>
         <div className="compass-wrap">
-          <svg viewBox="0 0 300 300" className="compass" role="img" aria-label={`กิบลัตอยู่ที่ ${Math.round(qibla)} องศาจากทิศเหนือ`}>
-            {/* fixed pointer: where the top of the phone is facing */}
-            <path d="M150 6 L140 26 L160 26 Z" className="pointer" />
-            <g transform={`rotate(${rotation} 150 150)`}>
-              <circle cx="150" cy="150" r="118" className="dial" />
-              {TICKS.map((d) => (
-                <line
-                  key={d}
-                  x1="150"
-                  y1={d % 30 === 0 ? 36 : 40}
-                  x2="150"
-                  y2="48"
-                  className={d % 90 === 0 ? 'tick major' : 'tick'}
-                  transform={`rotate(${d} 150 150)`}
-                />
-              ))}
-              {/* hide a letter that would sit under the Kaaba marker */}
-              {CARDINALS.filter((c) => Math.abs(angleDiff(c.deg, qibla)) > 20).map((c) => (
-                <text
-                  key={c.label}
-                  x="150"
-                  y="70"
-                  className={c.label === 'N' ? 'cardinal north' : 'cardinal'}
-                  transform={`rotate(${c.deg} 150 150)`}
-                  textAnchor="middle"
-                >
-                  {c.label}
-                </text>
-              ))}
-              <g transform={`rotate(${qibla} 150 150)`}>
-                <line x1="150" y1="150" x2="150" y2="92" className="qibla-line" />
-                <g transform="translate(150 78)">
-                  <rect x="-13" y="-13" width="26" height="26" rx="2" className="kaaba" />
-                  <rect x="-13" y="-6" width="26" height="4" className="kaaba-band" />
-                </g>
-              </g>
-              <circle cx="150" cy="150" r="5" className="hub" />
-            </g>
-          </svg>
+          <CompassDial heading={live ? heading : null} qibla={qibla} aligned={aligned} />
         </div>
 
-        {state === 'idle' && (
+        {diff !== null ? (
+          <div className="guidance" aria-live="polite">
+            <p className={aligned ? 'big ok' : 'big'}>
+              {aligned
+                ? '✓ ตรงทิศกิบลัตแล้ว'
+                : `${diff > 0 ? '↻ หมุนไปทางขวา' : '↺ หมุนไปทางซ้าย'} อีก ${Math.round(Math.abs(diff))}°`}
+            </p>
+          </div>
+        ) : state === 'denied' || state === 'unsupported' ? null : (
+          <p className="muted small center">
+            {state === 'active' || state === 'requesting'
+              ? 'กำลังอ่านเข็มทิศ…'
+              : needsTap
+                ? 'แตะปุ่มด้านล่างเพื่อเปิดเข็มทิศ'
+                : 'หมุนโทรศัพท์ให้ตรงกับทิศกิบลัต'}
+          </p>
+        )}
+
+        {needsTap && state === 'idle' && (
           <>
-            <button className="btn primary wide" onClick={start}>
-              เริ่มใช้เข็มทิศ
+            <button className="btn primary wide" onClick={onStart}>
+              เปิดเข็มทิศ
             </button>
             <p className="muted small center">iPhone จะถามขออนุญาตใช้ "การเคลื่อนไหวและการวางแนว" ให้กด อนุญาต</p>
           </>
         )}
-        {state === 'requesting' && <p className="center">กำลังขออนุญาต…</p>}
-        {state === 'active' && heading === null && <p className="center">กำลังอ่านเข็มทิศ…</p>}
-        {live && (
-          <div className="guidance">
-            <p className={aligned ? 'big ok' : 'big'}>{guidance}</p>
-            <p className="muted small">
-              โทรศัพท์หันไปที่ {Math.round(heading)}° · กิบลัต {Math.round(qibla)}°
-            </p>
-          </div>
-        )}
         {state === 'denied' && (
-          <p className="error">
-            ไม่ได้รับอนุญาตให้ใช้เซ็นเซอร์ ปิดแอปแล้วเปิดใหม่เพื่อขออีกครั้ง หรือใช้มุม {Math.round(qibla)}° จากทิศเหนือ
-            กับเข็มทิศของ iPhone แทน
-          </p>
+          <>
+            <p className="error">
+              ไม่ได้รับอนุญาตให้ใช้เซ็นเซอร์ ปิดแอปแล้วเปิดใหม่เพื่อขออีกครั้ง หรือใช้มุม {Math.round(qibla)}°
+              จากทิศเหนือกับเข็มทิศของ iPhone แทน
+            </p>
+            <button className="btn wide" onClick={onStart}>
+              ลองอีกครั้ง
+            </button>
+          </>
         )}
         {state === 'unsupported' && (
           <p className="error">
-            อุปกรณ์นี้ไม่มีเซ็นเซอร์เข็มทิศ ให้ใช้มุม {Math.round(qibla)}° จากทิศเหนือ (ทาง{compassPoint(qibla)})
-            กับเข็มทิศอื่นแทน
+            อุปกรณ์นี้ไม่มีเซ็นเซอร์เข็มทิศ ให้ใช้มุม {Math.round(qibla)}° จากทิศเหนือกับเข็มทิศอื่นแทน
           </p>
         )}
         {live && accuracy !== null && (accuracy < 0 || accuracy > 20) && (
           <p className="warn">เข็มทิศยังไม่แม่นยำ ลองโบกโทรศัพท์เป็นรูปเลข 8 เพื่อปรับเทียบ</p>
         )}
+
+        <div className="stats">
+          <div>
+            <span className="muted small">กิบลัต</span>
+            <b>{Math.round(qibla)}°</b>
+          </div>
+          <div>
+            <span className="muted small">โทรศัพท์หัน</span>
+            <b>{live ? `${Math.round(heading)}°` : '–'}</b>
+          </div>
+          <div>
+            <span className="muted small">ถึงกะอ์บะฮ์</span>
+            <b>{Math.round(distance).toLocaleString('th-TH')} กม.</b>
+          </div>
+        </div>
       </section>
 
       <section className="card tips">
         <h3>วิธีใช้ให้แม่นยำ</h3>
         <ul>
           <li>วางโทรศัพท์ในแนวราบ หน้าจอหงายขึ้น</li>
-          <li>หมุนตัวจนกล่องกะอ์บะฮ์อยู่ใต้ลูกศรด้านบน วงจะเปลี่ยนเป็นสีเขียวเมื่อตรง</li>
+          <li>หมุนตัวจนป้ายกะอ์บะฮ์มาอยู่ใต้ลูกศรด้านบน วงจะเรืองสีเขียวเมื่อตรง</li>
           <li>อยู่ห่างจากโลหะ แม่เหล็ก ลำโพง และเคสที่มีแม่เหล็ก</li>
           <li>ถ้าค่าแกว่ง ให้โบกโทรศัพท์เป็นรูปเลข 8 แล้วลองใหม่</li>
         </ul>

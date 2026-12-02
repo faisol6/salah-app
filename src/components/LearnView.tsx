@@ -1,16 +1,18 @@
-import { createContext, useContext, useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { CONDITIONS, PRAYER_INFO, WUDU_BREAKERS, WUDU_STEPS, buildSteps, type PrayerInfo } from '../content/guide';
 import { NIYYAH, RECITATIONS, SHORT_SURAHS, type Recitation } from '../content/recitations';
 import type { SalahKey } from '../lib/prayer';
 import { useStoredState } from '../lib/storage';
 import { ALL_POSE_FILES, PoseImage } from './PoseImage';
+import { MeaningContext, RecitationCard, StatusBadge, useMeaningToggle } from './RecitationCard';
+import { DUAS } from '../content/duas';
+
+const TEXTS = { ...RECITATIONS, ...DUAS };
 
 type SurahId = (typeof SHORT_SURAHS)[number];
 const normalizeSurah = (raw: unknown): SurahId =>
   SHORT_SURAHS.includes(raw as SurahId) ? (raw as SurahId) : 'ikhlas';
 
-/** One switch for all cards: show the Thai meaning under every line (on by default). */
-const MeaningContext = createContext<{ show: boolean; toggle: () => void }>({ show: true, toggle: () => {} });
 
 type Section = 'basics' | 'wudu' | 'practice' | 'texts';
 const SECTIONS: { key: Section; label: string }[] = [
@@ -20,14 +22,10 @@ const SECTIONS: { key: Section; label: string }[] = [
   { key: 'texts', label: 'บทอ่าน' },
 ];
 
-export function LearnView() {
+export function LearnView({ onOpenDua }: { onOpenDua?: (section: 'after') => void }) {
   const [section, setSection] = useState<Section>('basics');
   const [practice, setPractice] = useState<SalahKey>('fajr');
-  const [showMeaning, setShowMeaning] = useStoredState('salah.meaning', (v) => v !== false);
-  const meaning = useMemo(
-    () => ({ show: showMeaning, toggle: () => setShowMeaning((v) => !v) }),
-    [showMeaning, setShowMeaning],
-  );
+  const meaning = useMeaningToggle();
 
   return (
     <MeaningContext.Provider value={meaning}>
@@ -53,7 +51,7 @@ export function LearnView() {
         />
       )}
       {section === 'wudu' && <Wudu />}
-      {section === 'practice' && <Practice prayerKey={practice} onChange={setPractice} />}
+      {section === 'practice' && <Practice prayerKey={practice} onChange={setPractice} onOpenDua={onOpenDua} />}
       {section === 'texts' && <Texts />}
     </MeaningContext.Provider>
   );
@@ -154,7 +152,15 @@ function Wudu() {
   );
 }
 
-function Practice({ prayerKey, onChange }: { prayerKey: SalahKey; onChange: (k: SalahKey) => void }) {
+function Practice({
+  prayerKey,
+  onChange,
+  onOpenDua,
+}: {
+  prayerKey: SalahKey;
+  onChange: (k: SalahKey) => void;
+  onOpenDua?: (section: 'after') => void;
+}) {
   const prayer = PRAYER_INFO.find((p) => p.key === prayerKey)!;
   const steps = useMemo(() => buildSteps(prayer), [prayer]);
   const [index, setIndex] = useState(0);
@@ -223,8 +229,13 @@ function Practice({ prayerKey, onChange }: { prayerKey: SalahKey; onChange: (k: 
                 <RecitationCard rec={RECITATIONS[surah]} />
               </div>
             );
-          return <RecitationCard key={id} rec={RECITATIONS[id]} />;
+          return <RecitationCard key={id} rec={TEXTS[id]} />;
         })}
+        {step.recitations.includes('istighfar') && onOpenDua && (
+          <button className="btn wide" onClick={() => onOpenDua('after')}>
+            ดูซิกร์ ดุอาอ์ และที่นับตัสบีหฺทั้งหมด ›
+          </button>
+        )}
         <div className="stepper-nav">
           <button className="btn" onClick={() => go(index - 1)} disabled={index === 0}>
             ‹ ก่อนหน้า
@@ -301,59 +312,5 @@ function Texts() {
         <RecitationCard key={id} rec={RECITATIONS[id]} standalone />
       ))}
     </>
-  );
-}
-
-/** Wraps the first occurrence of `word` in a <mark>; renders plain text when there is none. */
-function Highlight({ text, word }: { text: string; word?: string }) {
-  const i = word ? text.indexOf(word) : -1;
-  if (!word || i < 0) return <>{text}</>;
-  return (
-    <>
-      {text.slice(0, i)}
-      <mark className="cue-mark">{word}</mark>
-      {text.slice(i + word.length)}
-    </>
-  );
-}
-
-function StatusBadge({ status }: { status: 'fard' | 'sunnah' }) {
-  return <span className={status === 'fard' ? 'badge fard' : 'badge'}>{status === 'fard' ? 'ฟัรฎู' : 'ซุนนะฮ์'}</span>;
-}
-
-function RecitationCard({ rec, standalone }: { rec: Recitation; standalone?: boolean }) {
-  const meaning = useContext(MeaningContext);
-  const hasMeaning = rec.lines.some((l) => l.mean);
-  return (
-    <div className={standalone ? 'card recitation' : 'recitation'}>
-      <div className="rec-head">
-        <strong>{rec.title}</strong>
-        {rec.repeat && <span className="badge">×{rec.repeat}</span>}
-        <StatusBadge status={rec.status} />
-      </div>
-      {rec.about && <p className="about">{rec.about}</p>}
-      {rec.note && <p className="muted small">{rec.note}</p>}
-      {rec.lines.map((l) => (
-        <div key={l.ar} className={l.cue ? 'line has-cue' : 'line'}>
-          {l.cue && (
-            <p className="cue">
-              <span aria-hidden>☝</span> {l.cue.label}
-            </p>
-          )}
-          <p className="ar arabic" lang="ar" dir="rtl">
-            <Highlight text={l.ar} word={l.cue?.ar} />
-          </p>
-          <p className="translit">
-            <Highlight text={l.th} word={l.cue?.th} />
-          </p>
-          {meaning.show && l.mean && <p className="meaning">{l.mean}</p>}
-        </div>
-      ))}
-      {hasMeaning && (
-        <button className="link" onClick={meaning.toggle}>
-          {meaning.show ? 'ซ่อนคำแปล' : 'แสดงคำแปล'}
-        </button>
-      )}
-    </div>
   );
 }

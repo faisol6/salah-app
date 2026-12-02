@@ -1,4 +1,4 @@
-export function TabIcon({ name }: { name: 'times' | 'qibla' | 'calendar' | 'quran' | 'learn' }) {
+export function TabIcon({ name }: { name: 'times' | 'qibla' | 'calendar' | 'quran' | 'dua' | 'learn' }) {
   const common = {
     width: 24,
     height: 24,
@@ -30,6 +30,13 @@ export function TabIcon({ name }: { name: 'times' | 'qibla' | 'calendar' | 'qura
       <svg {...common}>
         <path d="M12 6.5C10 5 7 4.5 3.5 5v13.5c3.5-.5 6.5 0 8.5 1.5 2-1.5 5-2 8.5-1.5V5C17 4.5 14 5 12 6.5z" />
         <path d="M12 6.5V20" />
+      </svg>
+    );
+  if (name === 'dua')
+    return (
+      <svg {...common}>
+        <path d="M7.5 21v-4.8L4.7 10.6a1.3 1.3 0 0 1 2.3-1.3l2.2 3.4V5.4a1.3 1.3 0 0 1 2.6 0V14" />
+        <path d="M16.5 21v-4.8l2.8-5.6a1.3 1.3 0 0 0-2.3-1.3l-2.2 3.4V5.4a1.3 1.3 0 0 0-2.6 0" />
       </svg>
     );
   if (name === 'qibla')

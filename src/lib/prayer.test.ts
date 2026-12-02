@@ -3,6 +3,7 @@ import { DEFAULT_SETTINGS, currentSalah, dayTimes, nextSalah, normalizeSettings 
 import { angleDiff, distanceToKaabaKm, qiblaBearing, smoothHeading } from './qibla';
 import { PRAYER_INFO, buildSteps } from '../content/guide';
 import { RECITATIONS, SHORT_SURAHS } from '../content/recitations';
+import { DUAS } from '../content/duas';
 
 const BKK = { lat: 13.7563, lng: 100.5018 };
 
@@ -68,9 +69,10 @@ describe('prayer guide', () => {
       expect(steps.filter((s) => s.title === 'ตะชะฮ์ฮุดแรก')).toHaveLength(p.rakaat > 2 ? 1 : 0);
       expect(steps.filter((s) => s.posture === 'qunut')).toHaveLength(p.key === 'fajr' ? 1 : 0);
       expect(steps.filter((s) => s.recitations.includes('surah'))).toHaveLength(2);
-      expect(steps.at(-1)?.posture).toBe('salam');
+      expect(steps.at(-2)?.posture).toBe('salam');
+      expect(steps.at(-1)?.title).toContain('หลังละหมาด');
       for (const s of steps)
-        for (const id of s.recitations) expect(id === 'niyyah' || id === 'surah' || id in RECITATIONS).toBe(true);
+        for (const id of s.recitations) expect(id === 'niyyah' || id === 'surah' || id in RECITATIONS || id in DUAS).toBe(true);
     });
   }
   it('every highlight cue matches words in its line', () => {

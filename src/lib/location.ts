@@ -5,7 +5,10 @@ export interface Place {
   lat: number;
   lng: number;
   label: string;
-  source: 'gps' | 'city';
+  /** 'default' = never chosen (app's starting city), 'gps' = found by the phone, 'city' = picked from the list. */
+  source: 'gps' | 'city' | 'default';
+  /** Set when the user picked this city themselves, so GPS never overrides it. */
+  picked?: boolean;
 }
 
 export const CITIES: Place[] = [
@@ -44,9 +47,24 @@ function normalizePlace(raw: unknown): Place {
     Math.abs(p.lng) <= 180 &&
     typeof p.label === 'string'
   ) {
-    return { lat: p.lat, lng: p.lng, label: p.label, source: p.source === 'gps' ? 'gps' : 'city' };
+    const source = p.source === 'gps' ? 'gps' : p.picked ? 'city' : 'default';
+    return { lat: p.lat, lng: p.lng, label: p.label, source, ...(p.picked ? { picked: true } : {}) };
   }
-  return CITIES[0];
+  return { ...CITIES[0], source: 'default' };
+}
+
+const DENIED_MSG =
+  'ไม่ได้รับอนุญาตให้ใช้ตำแหน่ง เปิดได้ที่ การตั้งค่า › ความเป็นส่วนตัว › บริการหาตำแหน่ง › Safari (หรือชื่อแอป) หรือเลือกเมืองแทน';
+const GEO_OPTIONS = { enableHighAccuracy: false, timeout: 15000, maximumAge: 10 * 60 * 1000 };
+let lastAutoAsk = 0;
+
+async function permissionState(): Promise<PermissionState | 'unknown'> {
+  try {
+    if (!navigator.permissions?.query) return 'unknown';
+    return (await navigator.permissions.query({ name: 'geolocation' })).state;
+  } catch {
+    return 'unknown';
+  }
 }
 
 export function useLocation() {
@@ -54,49 +72,55 @@ export function useLocation() {
   const [locating, setLocating] = useState(false);
   const [error, setError] = useState('');
 
-  const locate = useCallback(() => {
-    if (!('geolocation' in navigator)) {
-      setError('อุปกรณ์นี้หาตำแหน่งไม่ได้ กรุณาเลือกเมืองแทน');
+  /** Ask the phone for the current position. Automatic calls stay quiet about ordinary failures. */
+  const locate = useCallback(
+    (opts?: { auto?: boolean }) => {
+      const auto = opts?.auto === true;
+      if (!('geolocation' in navigator)) {
+        if (!auto) setError('อุปกรณ์นี้หาตำแหน่งไม่ได้ กรุณาเลือกเมืองแทน');
+        return;
+      }
+      setLocating(true);
+      if (!auto) setError('');
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          setPlace({ lat: pos.coords.latitude, lng: pos.coords.longitude, label: 'ตำแหน่งปัจจุบัน', source: 'gps' });
+          setError('');
+          setLocating(false);
+        },
+        (err) => {
+          setLocating(false);
+          if (err.code === err.PERMISSION_DENIED) setError(DENIED_MSG);
+          else if (!auto) setError('หาตำแหน่งไม่สำเร็จ ลองใหม่อีกครั้ง หรือเลือกเมืองแทน');
+        },
+        GEO_OPTIONS,
+      );
+    },
+    [setPlace],
+  );
+
+  /**
+   * Called when the user opens a screen that needs their position (the compass).
+   * Asks for location straight away unless they picked a city themselves or denied it before.
+   */
+  const autoLocate = useCallback(async () => {
+    if (place.source === 'city') return;
+    if (Date.now() - lastAutoAsk < 2 * 60_000) return;
+    if ((await permissionState()) === 'denied') {
+      setError(DENIED_MSG);
       return;
     }
-    setLocating(true);
-    setError('');
-    navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        setPlace({ lat: pos.coords.latitude, lng: pos.coords.longitude, label: 'ตำแหน่งปัจจุบัน', source: 'gps' });
-        setLocating(false);
-      },
-      (err) => {
-        setLocating(false);
-        setError(
-          err.code === err.PERMISSION_DENIED
-            ? 'ไม่ได้รับอนุญาตให้ใช้ตำแหน่ง เปิดได้ที่ การตั้งค่า › ความเป็นส่วนตัว › บริการหาตำแหน่ง › Safari หรือเลือกเมืองแทน'
-            : 'หาตำแหน่งไม่สำเร็จ ลองใหม่อีกครั้ง หรือเลือกเมืองแทน',
-        );
-      },
-      { enableHighAccuracy: false, timeout: 15000, maximumAge: 10 * 60 * 1000 },
-    );
-  }, [setPlace]);
+    lastAutoAsk = Date.now();
+    locate({ auto: true });
+  }, [place.source, locate]);
 
-  // If the user chose GPS before and location permission is already granted,
-  // refresh quietly on launch so times (and the moved-away banner) follow them.
+  // On launch, refresh quietly when location is already allowed (never shows a permission prompt by itself).
   useEffect(() => {
-    if (place.source !== 'gps' || !navigator.permissions?.query || !('geolocation' in navigator)) return;
+    if (place.source === 'city') return;
     let cancelled = false;
-    navigator.permissions
-      .query({ name: 'geolocation' })
-      .then((status) => {
-        if (cancelled || status.state !== 'granted') return;
-        navigator.geolocation.getCurrentPosition(
-          (pos) => {
-            if (!cancelled)
-              setPlace({ lat: pos.coords.latitude, lng: pos.coords.longitude, label: 'ตำแหน่งปัจจุบัน', source: 'gps' });
-          },
-          () => {},
-          { enableHighAccuracy: false, timeout: 15000, maximumAge: 10 * 60 * 1000 },
-        );
-      })
-      .catch(() => {});
+    permissionState().then((state) => {
+      if (!cancelled && state === 'granted') locate({ auto: true });
+    });
     return () => {
       cancelled = true;
     };
@@ -108,14 +132,14 @@ export function useLocation() {
     (label: string) => {
       const city = CITIES.find((c) => c.label === label);
       if (city) {
-        setPlace(city);
+        setPlace({ ...city, picked: true });
         setError('');
       }
     },
     [setPlace],
   );
 
-  return { place, locate, chooseCity, locating, error };
+  return { place, locate, autoLocate, chooseCity, locating, error };
 }
 
 export type LocationApi = ReturnType<typeof useLocation>;

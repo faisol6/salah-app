@@ -13,9 +13,15 @@ export interface RecitationLine {
 export interface Recitation {
   id: string;
   title: string;
-  status: 'fard' | 'sunnah';
+  status: 'fard' | 'sunnah' | 'dua' | 'dhikr';
   repeat?: number;
+  /** When to say it, e.g. after the adhan. */
+  when?: string;
   note?: string;
+  /** Hadith reference. */
+  source?: string;
+  /** Shown highlighted: e.g. a weak narration, or a point to confirm with a teacher. */
+  caution?: string;
   /** สรุปสั้น ๆ ว่าบทนี้/ซูเราะฮ์นี้พูดถึงอะไร */
   about?: string;
   lines: RecitationLine[];
