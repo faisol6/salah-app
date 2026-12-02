@@ -1,20 +1,19 @@
-// Rules of thumb for the shortened (qasr) prayer, Shafi'i school.
+// Rules of thumb for the shortened (qasr) prayer, Shafi'i school, as commonly practised in Thailand.
 // Two conditions can be checked by numbers; the rest (lawful trip, leaving the town, intention …) are in the text.
 
 /**
- * Two marhalah = 16 farsakh. The km figure depends on the conversion used by the scholars (commonly 81 km,
- * other works 88–89 km). The app uses 81 km as the starting point and shows a note that the figure can differ.
+ * Two marhalah (16 farsakh) in km. Thai practice, widely used and in line with the figure
+ * commonly given by the Chularatchamontri's office: 89 km (about 90). Other works give 80–88 km;
+ * the app follows the Thai practice and says so.
  */
-export const QASR_MIN_KM = 81;
-/** Above this figure every conversion agrees, so no note is needed. */
-export const QASR_STRICT_KM = 89;
+export const QASR_MIN_KM = 89;
 
-export type QasrDistance = 'no' | 'ask' | 'yes';
+export type QasrDistance = 'no' | 'yes';
 
-/** One-way distance of the trip. Between 81 and 89 km the conversions differ: the app shows a note to ask a teacher. */
+/** One-way distance of the trip, measured from the edge of the home area to the destination. */
 export function qasrDistance(km: number): QasrDistance {
   if (!Number.isFinite(km) || km < QASR_MIN_KM) return 'no';
-  return km < QASR_STRICT_KM ? 'ask' : 'yes';
+  return 'yes';
 }
 
 /**

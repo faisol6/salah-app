@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { OTHER_TEXTS, TOPICS, type Block, type Diagram, type TopicId } from '../content/others';
 import { RECITATIONS } from '../content/recitations';
 import { DUAS } from '../content/duas';
-import { QASR_MIN_KM, QASR_STRICT_KM, qasrDistance, qasrStay, stayFullDays } from '../lib/travel';
+import { QASR_MIN_KM, qasrDistance, qasrStay, stayFullDays } from '../lib/travel';
 import { RecitationCard } from './RecitationCard';
 
 const TEXTS = { ...RECITATIONS, ...DUAS, ...OTHER_TEXTS };
@@ -172,9 +172,8 @@ function QasrTool() {
       </label>
       {dist && (
         <p className={`verdict ${dist}`}>
-          {dist === 'yes' && `✓ ระยะทางถึงเกณฑ์ (ตั้งแต่ ${QASR_STRICT_KM} กม. ทุกตำราเห็นตรงกัน)`}
-          {dist === 'ask' && `≈ ระยะ ${QASR_MIN_KM}–${QASR_STRICT_KM} กม. ตำราแปลงหน่วยต่างกัน ควรถามอุสตาซก่อนตัดสิน`}
-          {dist === 'no' && `✗ ต่ำกว่า ${QASR_MIN_KM} กม. ยังไม่ถึงเกณฑ์ที่ตำราใช้`}
+          {dist === 'yes' && `✓ ระยะถึงเกณฑ์ (${QASR_MIN_KM} กม. ขึ้นไป ตามแนวปฏิบัติที่ใช้กันในไทย)`}
+          {dist === 'no' && `✗ ยังไม่ถึง ${QASR_MIN_KM} กม. จึงยังย่อไม่ได้`}
         </p>
       )}
       <label className="field">
@@ -188,7 +187,7 @@ function QasrTool() {
             : `✗ พักเต็ม ${stayFullDays(dayNum)} วัน (ตั้งแต่ 4 วัน) ย่อได้ระหว่างเดินทาง แต่เมื่อถึงที่พักต้องทำครบ`}
         </p>
       )}
-      <p className="small muted">ระยะ 81 กม. เป็นเกณฑ์ที่แอปใช้ ตำราบางเล่มคิดเป็น 88–89 กม. ถ้าระยะอยู่ระหว่างนี้ ให้ถามผู้รู้ก่อนย่อ</p>
+      <p className="small muted">ใช้เกณฑ์ 89 กม. ตามแนวปฏิบัติที่ใช้กันในไทย บางตำราคิดต่ำกว่านี้ ถ้าอยากยืนยันกับจุฬาราชมนตรีโดยตรง ให้ติดต่อสำนักจุฬาราชมนตรี นับระยะจากเขตที่พักอาศัยถึงจุดหมาย</p>
       <p className="small muted">เงื่อนไขอื่น (เดินทางเพื่อสิ่งที่ไม่ผิด ออกพ้นเขตบ้านเมืองแล้ว ตั้งเจตนาย่อ) ต้องครบด้วย</p>
     </section>
   );
