@@ -1,4 +1,4 @@
-import { Suspense, lazy } from 'react';
+import { Suspense, lazy, useState } from 'react';
 import { useLocation } from './lib/location';
 import { normalizeSettings } from './lib/prayer';
 import { useStoredState } from './lib/storage';
@@ -8,6 +8,7 @@ import { QiblaView } from './components/QiblaView';
 import { LearnView } from './components/LearnView';
 import { HijriCalendarView } from './components/HijriCalendarView';
 import { TabIcon } from './components/icons';
+import { requestCompassPermission } from './lib/compass-permission';
 
 // Heavier screens (and their Quran font) only load when opened.
 const QuranView = lazy(() => import('./components/QuranView'));
@@ -27,7 +28,6 @@ type TimesView = 'times' | 'qibla';
 // The old separate Qibla tab now lives inside the prayer-times tab.
 const normalizeTab = (raw: unknown): Tab =>
   raw === 'qibla' ? 'times' : TABS.some((t) => t.key === raw) ? (raw as Tab) : 'times';
-const normalizeTimesView = (raw: unknown): TimesView => (raw === 'qibla' ? 'qibla' : 'times');
 const normalizeOffset = (raw: unknown): number => (raw === 1 || raw === -1 ? raw : 0);
 const normalizeDuaSection = (raw: unknown): DuaSectionKey =>
   raw === 'after' || raw === 'salawat' ? raw : 'adhan';
@@ -36,13 +36,16 @@ const Loading = () => <p className="muted center">กำลังโหลด…
 
 export default function App() {
   const [tab, setTab] = useStoredState<Tab>('salah.tab', normalizeTab);
-  const [timesView, setTimesView] = useStoredState<TimesView>('salah.timesView', normalizeTimesView);
+  // Not remembered: the app opens on prayer times, so reaching the compass always takes a tap,
+  // and that tap is what iPhone needs to allow the compass sensor.
+  const [timesView, setTimesView] = useState<TimesView>('times');
   const [duaSection, setDuaSection] = useStoredState<DuaSectionKey>('salah.duaSection', normalizeDuaSection);
   const [settings, setSettings] = useStoredState('salah.settings', normalizeSettings);
   const [hijriOffset, setHijriOffset] = useStoredState('salah.hijriOffset', normalizeOffset);
   const location = useLocation();
 
   const go = (t: Tab) => {
+    if (t === 'times' && timesView === 'qibla') void requestCompassPermission();
     setTab(t);
     window.scrollTo({ top: 0 });
   };
@@ -69,6 +72,8 @@ export default function App() {
                   aria-selected={timesView === key}
                   className={timesView === key ? 'on' : ''}
                   onClick={() => {
+                    // Ask inside this tap (iPhone requires it), so the compass starts by itself.
+                    if (key === 'qibla') void requestCompassPermission();
                     setTimesView(key);
                     window.scrollTo({ top: 0 });
                   }}

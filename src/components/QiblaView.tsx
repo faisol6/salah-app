@@ -2,61 +2,66 @@ import { useEffect, useRef, useState } from 'react';
 import type { LocationApi } from '../lib/location';
 import { angleDiff, compassPoint, distanceToKaabaKm, qiblaBearing, smoothHeading } from '../lib/qibla';
 import { LocationBar } from './LocationBar';
+import { compassNeedsPermission, pendingCompassPermission, requestCompassPermission } from '../lib/compass-permission';
 
-type CompassState = 'idle' | 'requesting' | 'active' | 'denied' | 'unsupported';
+type CompassState = 'probing' | 'idle' | 'requesting' | 'active' | 'denied' | 'unsupported';
 
 interface IOSOrientationEvent extends DeviceOrientationEvent {
   webkitCompassHeading?: number;
   webkitCompassAccuracy?: number;
 }
 
-type PermissionFn = () => Promise<'granted' | 'denied'>;
-
-const permissionFn = (): PermissionFn | undefined =>
-  typeof window.DeviceOrientationEvent === 'undefined'
-    ? undefined
-    : (window.DeviceOrientationEvent as unknown as { requestPermission?: PermissionFn }).requestPermission;
-
 function useCompass() {
-  const [state, setState] = useState<CompassState>('idle');
+  const [state, setState] = useState<CompassState>('probing');
   const [heading, setHeading] = useState<number | null>(null);
   const [accuracy, setAccuracy] = useState<number | null>(null);
   const smoothed = useRef<number | null>(null);
-  /** iOS only lets a page read the compass after a tap; Android starts by itself. */
-  const needsTap = typeof permissionFn() === 'function';
+  const needsTap = compassNeedsPermission();
 
-  const start = async () => {
+  /** Fallback for the rare case the sensor could not start by itself. Must run inside a tap. */
+  const start = () => {
     if (typeof window.DeviceOrientationEvent === 'undefined') {
       setState('unsupported');
       return;
     }
-    const request = permissionFn();
-    if (typeof request === 'function') {
-      setState('requesting');
-      try {
-        if ((await request()) !== 'granted') {
-          setState('denied');
-          return;
-        }
-      } catch {
-        setState('denied');
-        return;
-      }
-    }
-    setState('active');
+    setState('requesting');
+    void requestCompassPermission().then((r) =>
+      setState(r === 'granted' || r === 'not-needed' ? 'active' : r === 'denied' ? 'denied' : 'idle'),
+    );
   };
 
+  // On opening: use the permission asked for by the tap that opened this screen.
+  // Without one (app reopened straight onto the compass), just listen: iPhone keeps sending
+  // readings when access was granted earlier, so usually no tap is needed at all.
   useEffect(() => {
-    if (!needsTap) void start();
-    // Only on mount.
+    if (typeof window.DeviceOrientationEvent === 'undefined') {
+      setState('unsupported');
+      return;
+    }
+    if (!needsTap) {
+      setState('active');
+      return;
+    }
+    const asked = pendingCompassPermission();
+    if (!asked) return; // stays 'probing'
+    let cancelled = false;
+    setState('requesting');
+    void asked.then((r) => {
+      if (!cancelled) setState(r === 'granted' ? 'active' : r === 'denied' ? 'denied' : 'probing');
+    });
+    return () => {
+      cancelled = true;
+    };
+    // Only when the screen opens.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {
-    if (state !== 'active') return;
+    if (state !== 'active' && state !== 'probing') return;
     const update = (h: number) => {
       smoothed.current = smoothHeading(smoothed.current, h, 0.2);
       setHeading(smoothed.current);
+      setState((s) => (s === 'probing' ? 'active' : s));
     };
     const onIOS = (e: Event) => {
       const ev = e as IOSOrientationEvent;
@@ -73,9 +78,13 @@ function useCompass() {
     };
     window.addEventListener('deviceorientation', onIOS);
     window.addEventListener('deviceorientationabsolute', onAbsolute);
-    const timer = window.setTimeout(() => {
-      if (smoothed.current === null) setState('unsupported');
-    }, 3000);
+    // No reading yet: while probing, fall back to the tap button; once active, the device has no compass.
+    const timer = window.setTimeout(
+      () => {
+        if (smoothed.current === null) setState(state === 'probing' ? 'idle' : 'unsupported');
+      },
+      state === 'probing' ? 1500 : 3000,
+    );
     return () => {
       window.removeEventListener('deviceorientation', onIOS);
       window.removeEventListener('deviceorientationabsolute', onAbsolute);
@@ -269,10 +278,10 @@ export function QiblaView({ location }: { location: LocationApi }) {
           </div>
         ) : state === 'denied' || state === 'unsupported' ? null : (
           <p className="muted small center">
-            {state === 'active' || state === 'requesting'
+            {state === 'active' || state === 'requesting' || state === 'probing'
               ? 'กำลังอ่านเข็มทิศ…'
               : needsTap
-                ? 'แตะปุ่มด้านล่างเพื่อเปิดเข็มทิศ'
+                ? 'แตะปุ่มด้านล่างเพื่อเปิดเข็มทิศอีกครั้ง'
                 : 'หมุนโทรศัพท์ให้ตรงกับทิศกิบลัต'}
           </p>
         )}
@@ -280,9 +289,9 @@ export function QiblaView({ location }: { location: LocationApi }) {
         {needsTap && state === 'idle' && (
           <>
             <button className="btn primary wide" onClick={onStart}>
-              เปิดเข็มทิศ
+              แตะเพื่อเปิดเข็มทิศ
             </button>
-            <p className="muted small center">iPhone จะถามขออนุญาตใช้ "การเคลื่อนไหวและการวางแนว" ให้กด อนุญาต</p>
+            <p className="muted small center">iPhone ยังไม่ให้แอปอ่านเข็มทิศ แตะครั้งเดียว แล้วกด "อนุญาต" ที่ "การเคลื่อนไหวและการวางแนว"</p>
           </>
         )}
         {state === 'denied' && (
