@@ -174,7 +174,7 @@ function QasrTool() {
         <p className={`verdict ${dist}`}>
           {dist === 'yes' && `✓ ระยะทางถึงเกณฑ์ (ตั้งแต่ ${QASR_STRICT_KM} กม. ทุกตำราเห็นตรงกัน)`}
           {dist === 'ask' && `≈ ระยะ ${QASR_MIN_KM}–${QASR_STRICT_KM} กม. ตำราแปลงหน่วยต่างกัน ควรถามอุสตาซ`}
-          {dist === 'no' && `✗ ต่ำกว่า ${QASR_MIN_KM} กม. ยังย่อไม่ได้`}
+          {dist === 'no' && `✗ ต่ำกว่า ${QASR_MIN_KM} กม. ยังไม่ถึงเกณฑ์ที่ตำราใช้`}
         </p>
       )}
       <label className="field">

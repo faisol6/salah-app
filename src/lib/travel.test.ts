@@ -4,8 +4,11 @@ import { QASR_MIN_KM, QASR_STRICT_KM, qasrDistance, qasrStay, stayFullDays } fro
 describe('qasr checks', () => {
   it('distance: under the minimum no, between the two conversions ask, beyond yes', () => {
     expect(qasrDistance(30)).toBe('no');
+    expect(qasrDistance(79.9)).toBe('no');
     expect(qasrDistance(QASR_MIN_KM - 0.1)).toBe('no');
     expect(qasrDistance(QASR_MIN_KM)).toBe('ask');
+    expect(qasrDistance(80)).toBe('ask');
+    expect(qasrDistance(81)).toBe('ask');
     expect(qasrDistance(85)).toBe('ask');
     expect(qasrDistance(QASR_STRICT_KM)).toBe('yes');
     expect(qasrDistance(400)).toBe('yes');
