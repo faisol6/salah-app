@@ -12,12 +12,14 @@ export type MaddKind = 'lazim' | 'muttasil' | 'munfasil' | 'harfi';
 const MADDAH = '\u0653';
 const HAMZA_LETTERS = new Set(['ء', 'أ', 'إ', 'ؤ', 'ئ']);
 const HAMZA_MARKS = new Set(['\u0654', '\u0655']);
-const VOWELS = /[\u064B-\u0650]/;
-/** Shaddah, sukun and the Uthmani sukun: the next letter has no vowel of its own. */
-const SILENCERS = new Set(['\u0651', '\u0652', '\u06E1']);
+const VOWELS = /[\u064B-\u0650\u0656\u065E]/; // includes the staggered tanween used in this mushaf
+/** Shaddah or sukun on the next letter: madd lazim. */
+const SILENCERS = new Set(['\u0651', '\u06E1']); // shaddah, sukun (this text writes sukun as U+06E1)
 // Diacritics and Quranic marks. The tatweel (ـ) is not one: it carries its own marks (e.g. a small hamzah).
 const isMark = (c: string) => /[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u08F0-\u08F3]/.test(c);
 const TATWEEL = '\u0640';
+/** Marks of a letter that is written but not pronounced; the madd looks past it. */
+const SILENT_MARKS = new Set(['\u0652', '\u06DF', '\u06E0']); // U+0652 marks a silent alif/waw/ya here
 
 /** Surahs that open with separate letters (الٓمٓ …); 42 has a second group in ayah 2. */
 const OPENING_LETTER_SURAHS = new Set([2, 3, 7, 10, 11, 12, 13, 14, 15, 19, 20, 26, 27, 28, 29, 30, 31, 32, 36, 38, 40, 41, 42, 43, 44, 45, 46, 50, 68]);
@@ -52,6 +54,19 @@ export function maddInAyah(surah: number, ayah: number, text: string, nextAyahTe
       while (j < chars.length && (isMark(chars[j]) || chars[j] === TATWEEL)) {
         if (HAMZA_MARKS.has(chars[j])) hamzaMarkBetween = true;
         j++;
+      }
+      // A silent letter (the alif after waw al-jama'ah in قَالُوٓاْ …) is skipped: the madd then
+      // depends on what follows it, usually the next word.
+      while (j < chars.length) {
+        let k = j + 1;
+        const after: string[] = [];
+        while (k < chars.length && isMark(chars[k])) after.push(chars[k++]);
+        if (!after.some((m) => SILENT_MARKS.has(m))) break;
+        j = k;
+        while (j < chars.length && (isMark(chars[j]) || chars[j] === TATWEEL)) {
+          if (HAMZA_MARKS.has(chars[j])) hamzaMarkBetween = true;
+          j++;
+        }
       }
       if (j < chars.length) {
         const next = chars[j];

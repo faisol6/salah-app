@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { maddInAyah, splitWords } from './tajweed';
+import { maddInAyah, skeleton, splitWords } from './tajweed';
 import type { Ayah } from './quran';
 
 const surah = (n: number) =>
@@ -11,6 +11,13 @@ function at(s: number, a: number, w: number) {
   const ayat = surah(s);
   const next = ayat[a]?.[1] ?? (s < 114 ? surah(s + 1)[0][1] : undefined);
   return maddInAyah(s, a, ayat[a - 1][1], next)[w];
+}
+
+/** Index of the word whose letters (ignoring marks) equal `letters`. */
+function wordIndex(s: number, a: number, letters: string) {
+  const i = splitWords(surah(s)[a - 1][1]).findIndex((w) => skeleton(w) === letters);
+  expect(i, letters).toBeGreaterThanOrEqual(0);
+  return i;
 }
 
 describe('madd highlighting', () => {
@@ -29,6 +36,16 @@ describe('madd highlighting', () => {
     expect(at(70, 18, 1)).toEqual(['munfasil']); // فَأَوۡعَىٰٓ → 70:19 ۞ إِنَّ
   });
 
+  it('looks past letters that are written but not pronounced (bug: قَالُوٓاْ showed 6 counts)', () => {
+    expect(at(2, 11, wordIndex(2, 11, 'قالوا'))).toEqual(['munfasil']); // قَالُوٓاْ إِنَّمَا
+    expect(at(2, 5, 0)).toEqual(['muttasil']); // أُوْلَٰٓئِكَ: silent waw, then hamzah
+    expect(at(2, 278, wordIndex(2, 278, 'ٱلربوا'))).toEqual(['munfasil']); // ٱلرِّبَوٰٓاْ إِن
+  });
+
+  it('reads the staggered tanween of this mushaf as a vowel', () => {
+    expect(at(6, 134, wordIndex(6, 134, 'لات'))).toEqual([]); // لَأٓتٖ: 2-count badal
+  });
+
   it('leaves 2-count madd badal alone', () => {
     expect(at(2, 4, 9)).toEqual([]); // وَبِٱلۡأٓخِرَةِ
     expect(at(2, 34, 4)).toEqual([]); // لِأٓدَمَ
@@ -37,6 +54,8 @@ describe('madd highlighting', () => {
   it('every madd sign in the Quran is either classified or a known 2-count badal', () => {
     let classified = 0;
     let badal = 0;
+    let lazim = 0;
+    let harfi = 0;
     for (let s = 1; s <= 114; s++) {
       const ayat = surah(s);
       ayat.forEach(([a, text], i) => {
@@ -45,6 +64,8 @@ describe('madd highlighting', () => {
         splitWords(text).forEach((w, wi) => {
           const signs = [...w].filter((c) => c === 'ٓ').length;
           classified += kinds[wi].length;
+          lazim += kinds[wi].filter((k) => k === 'lazim').length;
+          harfi += kinds[wi].filter((k) => k === 'harfi').length;
           if (kinds[wi].length < signs) {
             expect(w, `${s}:${a} ${w}`).toMatch(/أٓ/);
             badal += signs - kinds[wi].length;
@@ -53,6 +74,8 @@ describe('madd highlighting', () => {
       });
     }
     expect(classified + badal).toBe(5652);
+    expect(lazim).toBe(104); // 61 distinct words such as ٱلضَّآلِّينَ, دَآبَّةٖ, ٱلۡحَآقَّةُ (audited by hand)
+    expect(harfi).toBe(44);
     expect(badal).toBeGreaterThan(0);
   });
 });

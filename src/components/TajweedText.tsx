@@ -72,11 +72,16 @@ export function AyahArabic({ n, text, marks, enabled }: { n: number; text: strin
       {enabled && pickedWord && (pickedMadd.length > 0 || pickedSpecial) && (
         <div className="tj-info" role="status">
           <span className="ar">{pickedWord}</span>
-          {pickedMadd.map((k, i) => (
-            <span key={i} className={MADD_INFO[k].tone === 'six' ? 'tj-chip six' : 'tj-chip four'}>
-              ยาว {MADD_INFO[k].counts} จังหวะ · {MADD_INFO[k].name}
-            </span>
-          ))}
+          {[...new Set(pickedMadd)].map((k) => {
+            // A word can hold the same madd more than once (الٓمٓ: lam and meem): one chip with the count.
+            const times = pickedMadd.filter((x) => x === k).length;
+            return (
+              <span key={k} className={MADD_INFO[k].tone === 'six' ? 'tj-chip six' : 'tj-chip four'}>
+                ยาว {MADD_INFO[k].counts} จังหวะ · {MADD_INFO[k].name}
+                {times > 1 ? ` · ${times} จุดในคำนี้` : ''}
+              </span>
+            );
+          })}
           {pickedSpecial && <span className="tj-chip special">{KIND_LABEL[pickedSpecial.kind]}</span>}
         </div>
       )}
