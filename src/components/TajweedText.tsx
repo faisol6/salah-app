@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { KIND_LABEL, MUSHAF_SIGNS, SPECIAL_READINGS, type SpecialReading } from '../content/special-readings';
 import { arabicNumber, type Ayah } from '../lib/quran';
-import { MADD_INFO, maddInAyah, matchesWord, type MaddKind } from '../lib/tajweed';
+import { MADD_INFO, maddAtStop, maddInAyah, matchesWord, type MaddKind } from '../lib/tajweed';
 
 interface AyahMarks {
   madd: MaddKind[][];
@@ -14,8 +14,11 @@ export function useTajweed(surah: number, ayat: Ayah[] | null): Map<number, Ayah
     const map = new Map<number, AyahMarks>();
     if (!ayat) return map;
     ayat.forEach(([n, ar], i) => {
+      const madd = maddInAyah(surah, n, ar, ayat[i + 1]?.[1]);
+      const stop = maddAtStop(ar);
+      if (stop) madd[stop.word] = [...madd[stop.word], stop.kind];
       map.set(n, {
-        madd: maddInAyah(surah, n, ar, ayat[i + 1]?.[1]),
+        madd,
         specials: SPECIAL_READINGS.filter((r) => r.s === surah && r.a === n),
       });
     });
@@ -23,12 +26,15 @@ export function useTajweed(surah: number, ayat: Ayah[] | null): Map<number, Ayah
   }, [surah, ayat]);
 }
 
-const tone = (kinds: MaddKind[]) =>
-  kinds.some((k) => MADD_INFO[k].tone === 'six') ? 'tj-six' : kinds.length ? 'tj-four' : '';
+const tone = (kinds: MaddKind[]) => {
+  const tones = kinds.map((k) => MADD_INFO[k].tone);
+  return tones.includes('six') ? 'tj-six' : tones.includes('four') ? 'tj-four' : tones.length ? 'tj-stop' : '';
+};
 
 /**
  * The ayah's Arabic, unchanged, with highlight spans around whole words:
- * red = madd 6 counts, orange = madd 4–5 counts, dashed gold = special reading.
+ * red = madd 6 counts, blue = madd 4–5 counts, purple = longer only when stopping at the ayah end,
+ * dashed gold = special reading.
  * Tapping a highlighted word explains it underneath.
  */
 export function AyahArabic({ n, text, marks, enabled }: { n: number; text: string; marks?: AyahMarks; enabled: boolean }) {
@@ -76,7 +82,7 @@ export function AyahArabic({ n, text, marks, enabled }: { n: number; text: strin
             // A word can hold the same madd more than once (الٓمٓ: lam and meem): one chip with the count.
             const times = pickedMadd.filter((x) => x === k).length;
             return (
-              <span key={k} className={MADD_INFO[k].tone === 'six' ? 'tj-chip six' : 'tj-chip four'}>
+              <span key={k} className={`tj-chip ${MADD_INFO[k].tone}`}>
                 ยาว {MADD_INFO[k].counts} จังหวะ · {MADD_INFO[k].name}
                 {times > 1 ? ` · ${times} จุดในคำนี้` : ''}
               </span>
@@ -111,6 +117,10 @@ export function TajweedLegend() {
         </li>
         <li>
           <span className="tj tj-four">مَدّ</span> ยาว <b>4–5 จังหวะ</b> มีฮัมซะฮ์ตามหลังในคำเดียวกัน (มุตตะศิล) หรือคำถัดไป (มุนฟะศิล)
+        </li>
+        <li>
+          <span className="tj tj-stop">مَدّ</span> <b>หยุดท้ายอายะฮ์ ยาวได้ 2, 4 หรือ 6 จังหวะ</b> (มัดอาริฎ มัดลีน) เช่น
+          ٱلرَّحِيمِ ถ้าคำจบด้วยฮัมซะฮ์ เช่น ٱلسَّمَآءِ ยาว 4, 5 หรือ 6 ถ้าอ่านต่อไม่หยุด ให้อ่านตามปกติ
         </li>
         <li>
           <span className="tj tj-special">كَلِمَة</span> <b>จุดอ่านพิเศษ</b> ตัวเขียนกับวิธีอ่านไม่ตรงกัน มีคำอธิบายใต้อายะฮ์

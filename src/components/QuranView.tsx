@@ -1,14 +1,19 @@
 import '@fontsource/amiri-quran/arabic-400.css';
+import '@fontsource/noto-naskh-arabic/arabic-400.css';
+import '@fontsource/scheherazade-new/arabic-400.css';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
   QURAN_META,
+  SIMPLE_META,
   SURAHS,
   arabicNumber,
   countCachedSurahs,
   downloadAllSurahs,
+  loadSimpleSurah,
   loadSurah,
   searchSurahs,
   type Ayah,
+  type QuranScript,
 } from '../lib/quran';
 import { useStoredState } from '../lib/storage';
 import { AyahArabic, SpecialReadingList, TajweedLegend, useTajweed } from './TajweedText';
@@ -31,6 +36,19 @@ const normalizeBool = (v: unknown): boolean => v !== false;
 
 const SIZES = ['เล็ก', 'กลาง', 'ใหญ่'];
 
+const SCRIPTS: { key: QuranScript; label: string; hint: string }[] = [
+  { key: 'uthmani', label: 'อุษมานี', hint: 'แบบมุศหัฟมะดีนะฮ์ มีสีตัจญ์วีด' },
+  { key: 'simple', label: 'แบบทั่วไป', hint: 'สะกดแบบอาหรับปัจจุบัน (อิมลาอีย์) อ่านง่ายสำหรับผู้เริ่มต้น' },
+];
+const FONTS = [
+  { key: 'amiri', label: 'Amiri Quran' },
+  { key: 'scheherazade', label: 'Scheherazade' },
+  { key: 'naskh', label: 'Noto Naskh' },
+] as const;
+type QuranFont = (typeof FONTS)[number]['key'];
+const normalizeScript = (v: unknown): QuranScript => (v === 'simple' ? 'simple' : 'uthmani');
+const normalizeFont = (v: unknown): QuranFont => FONTS.find((f) => f.key === v)?.key ?? 'amiri';
+
 const surahTitle = (n: number) => SURAHS[n - 1];
 
 export default function QuranView() {
@@ -40,6 +58,8 @@ export default function QuranView() {
   const [size, setSize] = useStoredState('salah.quran.size', normalizeSize);
   const [showTh, setShowTh] = useStoredState('salah.quran.translation', normalizeBool);
   const [colours, setColours] = useStoredState('salah.quran.tajweed', normalizeBool);
+  const [script, setScript] = useStoredState('salah.quran.script', normalizeScript);
+  const [font, setFont] = useStoredState('salah.quran.font', normalizeFont);
 
   const toggleMark = useCallback(
     (p: Place) =>
@@ -67,6 +87,10 @@ export default function QuranView() {
         onShowTh={setShowTh}
         colours={colours}
         onColours={setColours}
+        script={script}
+        onScript={setScript}
+        font={font}
+        onFont={setFont}
       />
     );
   }
@@ -213,6 +237,14 @@ function Credits() {
         แสดงตามต้นฉบับทุกตัวอักษร ไม่มีการแก้ไข เพิ่มเติม หรือตัดทอน
       </p>
       <p>
+        ตัวอักษรแบบทั่วไป (อิมลาอีย์): {SIMPLE_META.title} เวอร์ชัน {SIMPLE_META.version} © Tanzil Project สัญญาอนุญาต{' '}
+        {SIMPLE_META.license} จาก{' '}
+        <a href={SIMPLE_META.source} target="_blank" rel="noreferrer">
+          tanzil.net
+        </a>{' '}
+        แสดงตามต้นฉบับ ไม่มีการแก้ไข
+      </p>
+      <p>
         เสียงอ่าน: สตรีมจาก{' '}
         <a href="https://alquran.cloud/cdn" target="_blank" rel="noreferrer">
           AlQuran Cloud (Islamic Network)
@@ -237,6 +269,10 @@ interface ReaderProps {
   onShowTh: (v: boolean) => void;
   colours: boolean;
   onColours: (v: boolean) => void;
+  script: QuranScript;
+  onScript: (v: QuranScript) => void;
+  font: QuranFont;
+  onFont: (v: QuranFont) => void;
 }
 
 function Reader({
@@ -253,11 +289,34 @@ function Reader({
   onShowTh,
   colours,
   onColours,
+  script,
+  onScript,
+  font,
+  onFont,
 }: ReaderProps) {
   const info = surahTitle(surah);
   const [ayat, setAyat] = useState<Ayah[] | null>(null);
   const [error, setError] = useState('');
   const [attempt, setAttempt] = useState(0);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [simple, setSimple] = useState<{ surah: number; text: Map<number, string> } | null>(null);
+  const [simpleError, setSimpleError] = useState(false);
+  const simpleText = script === 'simple' && simple?.surah === surah ? simple.text : null;
+  // Tajweed colours are computed from the Uthmani marks, so they only apply to that script.
+  const showColours = colours && script === 'uthmani';
+
+  useEffect(() => {
+    if (script !== 'simple') return;
+    let cancelled = false;
+    setSimpleError(false);
+    loadSimpleSurah(surah).then(
+      (text) => !cancelled && setSimple({ surah, text }),
+      () => !cancelled && setSimpleError(true),
+    );
+    return () => {
+      cancelled = true;
+    };
+  }, [surah, script, attempt]);
   const listRef = useRef<HTMLDivElement>(null);
   const tajweed = useTajweed(surah, ayat);
   const player = useRecitation(surah, info.ayahs);
@@ -321,7 +380,7 @@ function Reader({
   }, [ayat, surah]);
 
   return (
-    <div className={`reader size-${size}`}>
+    <div className={`reader size-${size} font-${font}`}>
       <div className="reader-bar">
         <button className="round" onClick={onBack} aria-label="กลับไปรายชื่อซูเราะฮ์">
           ‹
@@ -334,7 +393,12 @@ function Reader({
             {info.latin} · {info.ayahs} อายะฮ์
           </span>
         </div>
-        <button className="round" onClick={() => onSize((size + 1) % 3)} aria-label={`ขนาดตัวอักษร: ${SIZES[size]}`}>
+        <button
+          className={settingsOpen ? 'round on' : 'round'}
+          onClick={() => setSettingsOpen(!settingsOpen)}
+          aria-expanded={settingsOpen}
+          aria-label="ตั้งค่าการแสดงผล ขนาด รูปแบบตัวอักษร ฟอนต์"
+        >
           Aa
         </button>
         <button
@@ -346,20 +410,72 @@ function Reader({
           ไทย
         </button>
         <button
-          className={colours ? 'round on' : 'round'}
+          className={showColours ? 'round on' : 'round'}
           onClick={() => onColours(!colours)}
-          aria-pressed={colours}
+          disabled={script !== 'uthmani'}
+          aria-pressed={showColours}
           aria-label={colours ? 'ซ่อนสีตัจญ์วีด' : 'แสดงสีตัจญ์วีด'}
         >
           สี
         </button>
       </div>
 
+      {settingsOpen && (
+        <section className="card reader-settings" aria-label="การแสดงผล">
+          <span className="setting-label">ขนาดตัวอักษร</span>
+          <div className="segmented">
+            {SIZES.map((label, i) => (
+              <button key={label} className={size === i ? 'on' : ''} onClick={() => onSize(i)} aria-pressed={size === i}>
+                {label}
+              </button>
+            ))}
+          </div>
+          <span className="setting-label">รูปแบบตัวอักษร</span>
+          <div className="segmented">
+            {SCRIPTS.map((s) => (
+              <button key={s.key} className={script === s.key ? 'on' : ''} onClick={() => onScript(s.key)} aria-pressed={script === s.key}>
+                {s.label}
+              </button>
+            ))}
+          </div>
+          <p className="small muted">{SCRIPTS.find((s) => s.key === script)?.hint}</p>
+          {script === 'simple' && (
+            <p className="small muted">
+              สีตัจญ์วีดใช้ได้เฉพาะแบบอุษมานี ข้อความแบบทั่วไปจาก Tanzil รวมบิสมิลลาฮ์ไว้ในอายะฮ์แรก
+            </p>
+          )}
+          <span className="setting-label">ฟอนต์</span>
+          <div className="font-choices">
+            {FONTS.map((f) => (
+              <button
+                key={f.key}
+                className={`font-choice font-${f.key}${font === f.key ? ' on' : ''}`}
+                onClick={() => onFont(f.key)}
+                aria-pressed={font === f.key}
+              >
+                <span className="ar" lang="ar" dir="rtl">
+                  بِسْمِ اللَّهِ
+                </span>
+                <span className="small">{f.label}</span>
+              </button>
+            ))}
+          </div>
+        </section>
+      )}
+
       <div className="surah-banner">
         <span className="ar">سُورَةُ {info.ar}</span>
       </div>
-      {colours && <TajweedLegend />}
-      {surah !== 1 && surah !== 9 && (
+      {showColours && <TajweedLegend />}
+      {script === 'simple' && simpleError && (
+        <div className="card">
+          <p className="error">โหลดตัวอักษรแบบทั่วไปไม่สำเร็จ กำลังแสดงแบบอุษมานีแทน</p>
+          <button className="btn" onClick={() => setAttempt((n) => n + 1)}>
+            ลองอีกครั้ง
+          </button>
+        </div>
+      )}
+      {!simpleText && surah !== 1 && surah !== 9 && (
         <p className="ar basmalah" lang="ar" dir="rtl">
           {BASMALAH}
         </p>
@@ -386,7 +502,7 @@ function Reader({
                 data-ayah={n}
                 className={['ayah', marked && 'marked', player.current === n && 'playing'].filter(Boolean).join(' ')}
               >
-                <AyahArabic n={n} text={ar} marks={tajweed.get(n)} enabled={colours} />
+                <AyahArabic n={n} text={simpleText?.get(n) ?? ar} marks={tajweed.get(n)} enabled={showColours} />
                 {showTh && <p className="ayah-th">{th}</p>}
                 {showTh && notes && <p className="ayah-note">{notes}</p>}
                 <div className="ayah-actions">

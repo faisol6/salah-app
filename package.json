@@ -11,11 +11,14 @@
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "icons": "node scripts/make-icons.mjs",
-    "quran": "node scripts/fetch-quran.mjs"
+    "quran": "node scripts/fetch-quran.mjs",
+    "quran:simple": "node scripts/fetch-tanzil.mjs"
   },
   "dependencies": {
     "@fontsource/amiri": "^5.3.0",
     "@fontsource/amiri-quran": "^5.3.0",
+    "@fontsource/noto-naskh-arabic": "^5.3.0",
+    "@fontsource/scheherazade-new": "^5.3.0",
     "adhan": "^4.4.6",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"

@@ -7,12 +7,21 @@
 //   the opening letters of a surah (الٓمٓ, يسٓ …)     -> madd lazim harfi, 6 counts
 // A sign sitting on a hamzah carrying alif (ءَا → أٓ, e.g. ٱلۡأٓخِرَةِ) is madd badal: only 2 counts, not highlighted.
 
-export type MaddKind = 'lazim' | 'muttasil' | 'munfasil' | 'harfi';
+// Stopping at the end of an ayah adds lengths the printed signs do not show:
+//   madd letter before the last letter (ٱلرَّحِيمِ، نَسۡتَعِينُ)   -> madd 'arid lis-sukun, 2, 4 or 6 counts
+//   waw/ya with sukun after fathah before it (قُرَيۡشٍ)         -> madd lin, 2, 4 or 6 counts
+//   madd sign before a final hamzah (ٱلسَّمَآءِ)                 -> muttasil, 4, 5 or 6 counts
+
+export type MaddKind = 'lazim' | 'muttasil' | 'munfasil' | 'harfi' | 'muttasil-stop' | 'arid' | 'lin';
 
 const MADDAH = '\u0653';
 const HAMZA_LETTERS = new Set(['ء', 'أ', 'إ', 'ؤ', 'ئ']);
 const HAMZA_MARKS = new Set(['\u0654', '\u0655']);
-const VOWELS = /[\u064B-\u0650\u0656\u065E]/; // includes the staggered tanween used in this mushaf
+// Includes the staggered tanween of this mushaf: U+0656 kasratan, U+0657 fathatan, U+065E dammatan.
+const VOWELS = /[\u064B-\u0650\u0656\u0657\u065E]/;
+const FATHATAN = new Set(['\u064B', '\u0657']);
+const DAGGER_ALIF = '\u0670';
+const SUKUN = '\u06E1';
 /** Shaddah or sukun on the next letter: madd lazim. */
 const SILENCERS = new Set(['\u0651', '\u06E1']); // shaddah, sukun (this text writes sukun as U+06E1)
 // Diacritics and Quranic marks. The tatweel (ـ) is not one: it carries its own marks (e.g. a small hamzah).
@@ -87,15 +96,78 @@ export function maddInAyah(surah: number, ayah: number, text: string, nextAyahTe
       const f = rest.map(firstBase).find(Boolean);
       if (f && HAMZA_LETTERS.has(f)) kinds.push('munfasil');
     });
+    // The last word ends in a hamzah that is stopped on: the muttasil may go up to 6 counts.
+    if (wi === lastWordIndex(words) && kinds.includes('muttasil')) {
+      const last = letters(word).at(-1);
+      if (last && endsInHamzah(last) && !last.marks.some((m) => FATHATAN.has(m))) {
+        kinds[kinds.lastIndexOf('muttasil')] = 'muttasil-stop';
+      }
+    }
     return kinds;
   });
 }
 
-export const MADD_INFO: Record<MaddKind, { counts: string; name: string; tone: 'six' | 'four' }> = {
+interface Letter {
+  base: string;
+  marks: string[];
+}
+
+/** Letters of a word with their marks; a tatweel carrying a hamzah counts as that hamzah. */
+function letters(word: string): Letter[] {
+  const out: Letter[] = [];
+  for (const c of word) {
+    if (isMark(c) && out.length) out[out.length - 1].marks.push(c);
+    else if (!isMark(c)) out.push({ base: c, marks: [] });
+  }
+  return out;
+}
+
+const endsInHamzah = (l: Letter) => HAMZA_LETTERS.has(l.base) || (l.base === TATWEEL && l.marks.some((m) => HAMZA_MARKS.has(m)));
+
+function lastWordIndex(words: string[]): number {
+  for (let i = words.length - 1; i >= 0; i--) if (firstBase(words[i])) return i;
+  return -1;
+}
+
+/**
+ * Madd that appears only when stopping at the end of the ayah (the last letter becomes sakin).
+ * Returns the word index and kind, or null. The printed madd signs are handled by maddInAyah.
+ */
+export function maddAtStop(text: string): { word: number; kind: 'arid' | 'lin' } | null {
+  const words = splitWords(text);
+  const wi = lastWordIndex(words);
+  if (wi < 0) return null;
+  const ls = letters(words[wi]).filter((l) => l.base !== TATWEEL || l.marks.length);
+  const last = ls.length - 1;
+  const L = ls[last];
+  // The final letter must carry a vowel that becomes sukun: not a madd letter itself, not shaddah
+  // (that is madd lazim), and not fathatan, which is read as a 2-count alif on stopping (except on ة).
+  if (!L || !L.marks.some((m) => VOWELS.test(m)) || L.marks.includes('\u0651')) return null;
+  if (L.marks.some((m) => FATHATAN.has(m)) && L.base !== 'ة') return null;
+  const P = ls[last - 1];
+  const before = ls[last - 2];
+  if (!P) return null;
+  if (P.marks.includes(MADDAH)) return null; // already a printed madd
+  const has = (l: Letter | undefined, m: string) => !!l && l.marks.includes(m);
+  const bare = (l: Letter) => !l.marks.some((m) => VOWELS.test(m) || m === SUKUN || m === '\u0651');
+  if (P.marks.includes(DAGGER_ALIF)) return { word: wi, kind: 'arid' };
+  if (P.base === 'ا' && bare(P) && has(before, '\u064E')) return { word: wi, kind: 'arid' };
+  if (P.base === 'و' && bare(P) && has(before, '\u064F')) return { word: wi, kind: 'arid' };
+  if (P.base === 'ي' && bare(P) && has(before, '\u0650')) return { word: wi, kind: 'arid' };
+  if ((P.base === 'و' || P.base === 'ي') && P.marks.includes(SUKUN) && has(before, '\u064E')) return { word: wi, kind: 'lin' };
+  return null;
+}
+
+export type MaddTone = 'six' | 'four' | 'stop';
+
+export const MADD_INFO: Record<MaddKind, { counts: string; name: string; tone: MaddTone }> = {
   lazim: { counts: '6', name: 'มัดลาซิม', tone: 'six' },
   harfi: { counts: '6', name: 'มัดลาซิม (อักษรเปิดซูเราะฮ์)', tone: 'six' },
   muttasil: { counts: '4–5', name: 'มัดวาญิบมุตตะศิล', tone: 'four' },
   munfasil: { counts: '4–5', name: 'มัดญาอิซมุนฟะศิล', tone: 'four' },
+  'muttasil-stop': { counts: '4, 5 หรือ 6', name: 'มัดวาญิบมุตตะศิล หยุดที่ฮัมซะฮ์ท้ายอายะฮ์', tone: 'stop' },
+  arid: { counts: '2, 4 หรือ 6', name: 'มัดอาริฎลิสสุกูน (เมื่อหยุดท้ายอายะฮ์)', tone: 'stop' },
+  lin: { counts: '2, 4 หรือ 6', name: 'มัดลีน (เมื่อหยุดท้ายอายะฮ์)', tone: 'stop' },
 };
 
 /** Letters only (no vowels, Quranic marks or tatweel), for matching a word regardless of mark order. */

@@ -13,6 +13,8 @@
 ## ที่มาของเนื้อหา
 
 - **อัลกุรอาน:** ข้อความอาหรับและคำแปลความหมายภาษาไทย ฉบับศูนย์แปล Rowwad (Thai Translation - Rowwad Translation Center) จาก [QuranEnc.com](https://quranenc.com/th/browse/thai_rwwad) แสดงตามต้นฉบับ ไม่มีการแก้ไข เลขเวอร์ชันอยู่ใน `src/content/quran-meta.json` อัปเดตเป็นฉบับล่าสุดด้วย `npm run quran` (ตามเงื่อนไขของ QuranEnc)
+- **ตัวอักษรแบบทั่วไป (อิมลาอีย์):** Tanzil Quran Text (Simple) จาก [tanzil.net](https://tanzil.net) สัญญาอนุญาต CC BY 3.0 ห้ามแก้ไขข้อความ ไฟล์ทุกซูเราะฮ์ใน `public/quran-simple/` เก็บประกาศลิขสิทธิ์ของ Tanzil ไว้ อัปเดตด้วย `npm run quran:simple`
+- **ฟอนต์:** Amiri Quran, Scheherazade New (SIL) และ Noto Naskh Arabic ใช้สัญญาอนุญาต SIL Open Font License 1.1
 - **ภาพท่าละหมาด:** [salah-imagens](https://github.com/BernardoDeveloper/salah-imagens) (CC0)
 - **ฟอนต์:** Amiri และ Amiri Quran (SIL Open Font License)
 

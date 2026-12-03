@@ -2,9 +2,11 @@ import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
 import quranMeta from './src/content/quran-meta.json';
+import simpleMeta from './src/content/quran-simple-meta.json';
 
 // Same name as QURAN_CACHE in src/lib/quran.ts; a new translation version gets a fresh cache.
 const QURAN_CACHE = `quran-${quranMeta.key}-${quranMeta.version}`;
+const SIMPLE_CACHE = `quran-simple-tanzil-${simpleMeta.version}`;
 
 export default defineConfig({
   // Relative base so the app also works when hosted under a sub-path (e.g. GitHub Pages).
@@ -39,6 +41,11 @@ export default defineConfig({
             urlPattern: ({ url }) => /\/quran\/\d+\.json$/.test(url.pathname),
             handler: 'CacheFirst',
             options: { cacheName: QURAN_CACHE },
+          },
+          {
+            urlPattern: ({ url }) => /\/quran-simple\/\d+\.json$/.test(url.pathname),
+            handler: 'CacheFirst',
+            options: { cacheName: SIMPLE_CACHE },
           },
         ],
       },

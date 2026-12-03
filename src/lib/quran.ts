@@ -1,4 +1,5 @@
 import meta from '../content/quran-meta.json';
+import simpleMeta from '../content/quran-simple-meta.json';
 import { SURAH_NAMES_TH } from '../content/surah-names-th';
 
 export interface SurahInfo {
@@ -25,6 +26,20 @@ export async function loadSurah(n: number): Promise<Ayah[]> {
   if (!res.ok) throw new Error(`โหลดซูเราะฮ์ ${n} ไม่สำเร็จ (${res.status})`);
   const data = (await res.json()) as { n: number; ayat: Ayah[] };
   return data.ayat;
+}
+
+/** Arabic script shown in the reader. The Thai translation always comes from QuranEnc. */
+export type QuranScript = 'uthmani' | 'simple';
+export const SIMPLE_META = simpleMeta;
+/** Must match the runtime cache name for /quran-simple/ in vite.config.ts. */
+export const SIMPLE_CACHE = `quran-simple-tanzil-${simpleMeta.version}`;
+
+/** Tanzil Simple (Imla'i) text of a surah, verbatim: ayah number -> text. Ayah 1 starts with the basmalah. */
+export async function loadSimpleSurah(n: number): Promise<Map<number, string>> {
+  const res = await fetch(`${import.meta.env.BASE_URL}quran-simple/${n}.json`);
+  if (!res.ok) throw new Error(`โหลดซูเราะฮ์ ${n} ไม่สำเร็จ (${res.status})`);
+  const data = (await res.json()) as { ayat: [number, string][] };
+  return new Map(data.ayat);
 }
 
 /** Lower-case, strip Latin diacritics and punctuation so "fatiha" finds "Al-Fātihah". */
